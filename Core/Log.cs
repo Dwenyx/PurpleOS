@@ -1,10 +1,10 @@
-namespace Aura;
+namespace Purple;
 
 internal static class Log
 {
     private static readonly object Gate = new();
     public static string Dir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aura");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Purple");
     public static string FilePath => Path.Combine(Dir, "log.txt");
 
     public static void Write(string message)

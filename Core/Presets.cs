@@ -1,4 +1,4 @@
-namespace Aura;
+namespace Purple;
 
 /// <summary>One-click looks: each preset changes a set of settings at once (all restorable).</summary>
 public static class Presets

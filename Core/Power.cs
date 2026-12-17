@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Aura;
+namespace Purple;
 
 /// <summary>Windows power plans, switched with powercfg (works without admin rights).</summary>
 public static class Power

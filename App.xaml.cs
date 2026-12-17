@@ -1,7 +1,7 @@
 using System.Windows;
-using Aura.UI;
+using Purple.UI;
 
-namespace Aura;
+namespace Purple;
 
 public partial class App : Application
 {
@@ -20,7 +20,7 @@ public partial class App : Application
     private void Fatal(Exception ex)
     {
         Log.Write("Startup failed: " + ex);
-        try { MessageBox.Show("Aura n'a pas pu démarrer.\n\n" + ex.Message + "\n\nDétails dans " + Log.FilePath, "Aura", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+        try { MessageBox.Show("Purple n'a pas pu démarrer.\n\n" + ex.Message + "\n\nDétails dans " + Log.FilePath, "Purple", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
         Shutdown(1);
     }
 
@@ -39,7 +39,7 @@ public partial class App : Application
             return;
         }
 
-        // Aura-Setup.exe, or Aura.exe outside its install folder: show the installer.
+        // Purple-Setup.exe, or Purple.exe outside its install folder: show the installer.
 #if SETUP
         bool installer = true;
 #else
@@ -59,11 +59,11 @@ public partial class App : Application
             return;
         }
 
-        _mutex = new Mutex(true, "Aura.SingleInstance", out bool first);
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Aura.ShowWindow");
+        _mutex = new Mutex(true, "Purple.SingleInstance", out bool first);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Purple.ShowWindow");
         if (!first)
         {
-            _showSignal.Set(); // ask the running Aura to come to the front
+            _showSignal.Set(); // ask the running Purple to come to the front
             Shutdown();
             return;
         }
@@ -76,9 +76,9 @@ public partial class App : Application
                     if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
                     _window.Activate();
                 });
-        }) { IsBackground = true, Name = "Aura show signal" }.Start();
+        }) { IsBackground = true, Name = "Purple show signal" }.Start();
 
-        // follow Windows' light/dark mode live when Aura's theme is on Auto
+        // follow Windows' light/dark mode live when Purple's theme is on Auto
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
         {
             if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General && _settings.Mode == "Auto")
@@ -126,6 +126,6 @@ public partial class App : Application
         await Task.Delay(6000);
         var r = await Updater.CheckAsync();
         if (r != null && _window != null)
-            _window.Toast($"Aura {r.Version} est disponible : Réglages d'Aura > Rechercher.");
+            _window.Toast($"Purple {r.Version} est disponible : Réglages de Purple > Rechercher.");
     }
 }

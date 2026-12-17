@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using Path = System.Windows.Shapes.Path;
 
-namespace Aura.UI;
+namespace Purple.UI;
 
 /// <summary>Download state of one app. Lives outside the page, so a download continues while browsing.</summary>
 public sealed class AppJob
@@ -94,7 +94,7 @@ public static partial class Pages
         if (!Winget.Available)
         {
             var warn = Ui.Row("Le téléchargeur de Windows est absent",
-                "Installe « Programme d'installation d'application » (gratuit, Microsoft Store) puis rouvre Aura.",
+                "Installe « Programme d'installation d'application » (gratuit, Microsoft Store) puis rouvre Purple.",
                 Ui.Button("Installer", "PrimaryButton", () =>
                 {
                     try { Process.Start(new ProcessStartInfo("ms-windows-store://pdp/?productid=9NBLGGH4NNS1") { UseShellExecute = true }); } catch { }

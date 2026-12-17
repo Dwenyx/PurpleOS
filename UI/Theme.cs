@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using WpfApp = System.Windows.Application;
 
-namespace Aura.UI;
+namespace Purple.UI;
 
 /// <summary>
 /// iOS-like palette (light and dark system colors). Applying a theme replaces the brushes in the
@@ -60,7 +60,7 @@ public static class Theme
         res["DisplayFont"] = new FontFamily("Segoe UI Variable Display, Segoe UI");
         if (!_stylesLoaded)
         {
-            res.MergedDictionaries.Add((ResourceDictionary)WpfApp.LoadComponent(new Uri("/Aura;component/UI/Styles.xaml", UriKind.Relative)));
+            res.MergedDictionaries.Add((ResourceDictionary)WpfApp.LoadComponent(new Uri("/Purple;component/UI/Styles.xaml", UriKind.Relative)));
             _stylesLoaded = true;
         }
         Changed?.Invoke();

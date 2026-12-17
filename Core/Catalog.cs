@@ -1,6 +1,6 @@
-namespace Aura;
+namespace Purple;
 
-/// <summary>Apps that Aura can download and install in one click (through winget, Windows' own installer).</summary>
+/// <summary>Apps that Purple can download and install in one click (through winget, Windows' own installer).</summary>
 public static class Catalog
 {
     public sealed record App(string Id, string Name, string Category, string Tagline, string Description, string From, string To, string Glyph);

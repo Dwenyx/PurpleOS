@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Controls.Primitives;
 
-namespace Aura.UI;
+namespace Purple.UI;
 
 /// <summary>Every page of the main window. Pages are rebuilt on each visit, so they always show the real state of Windows.</summary>
 public static partial class Pages
@@ -123,7 +123,7 @@ public static partial class Pages
         var h = Ui.Text("Styles en un clic", 22, "Text", FontWeights.Bold, true);
         h.Margin = new Thickness(4, 34, 0, 4);
         sp.Children.Add(h);
-        var hs = Ui.Text("Applique un look complet d'un coup. Tout reste réversible depuis Réglages d'Aura.", 14, "SubText");
+        var hs = Ui.Text("Applique un look complet d'un coup. Tout reste réversible depuis Réglages de Purple.", 14, "SubText");
         hs.Margin = new Thickness(4, 0, 0, 16);
         sp.Children.Add(hs);
 
@@ -150,7 +150,7 @@ public static partial class Pages
                 Ui.Tile(MainWindow.PagesList[5].Glyph, MainWindow.PagesList[5].From, MainWindow.PagesList[5].To, 30)),
         };
         if (Reg.HasBackup)
-            rows.Add(Ui.Row("Tout restaurer", $"{Reg.ChangeCount} réglage(s) modifié(s) par Aura.", null, () => RestoreAll(mw), null, "Red"));
+            rows.Add(Ui.Row("Tout restaurer", $"{Reg.ChangeCount} réglage(s) modifié(s) par Purple.", null, () => RestoreAll(mw), null, "Red"));
         var g = Ui.Group("RACCOURCIS", null, rows);
         sp.Children.Add(g);
         return sp;
@@ -209,7 +209,7 @@ public static partial class Pages
     private static void ApplyPreset(MainWindow mw, Presets.Preset p)
     {
         mw.Confirm($"Appliquer « {p.Name} » ?",
-            "Le mode, la couleur, le fond d'écran et la barre des tâches vont changer. Tu pourras tout annuler dans Réglages d'Aura.",
+            "Le mode, la couleur, le fond d'écran et la barre des tâches vont changer. Tu pourras tout annuler dans Réglages de Purple.",
             "Appliquer", () =>
             {
                 bool restart = p.Name == "Minimal";
@@ -221,7 +221,7 @@ public static partial class Pages
                 }, restart ? Restart.Explorer : Restart.None, $"Style « {p.Name} » appliqué");
                 if (p.Name != "Performance")
                 {
-                    // Aura follows the new look too
+                    // Purple follows the new look too
                     mw.Settings.AccentHex = p.AccentHex;
                     mw.Settings.Save();
                 }
@@ -232,7 +232,7 @@ public static partial class Pages
     public static void RestoreAll(MainWindow mw)
     {
         mw.Confirm("Tout restaurer ?",
-            "Windows retrouve exactement les réglages qu'il avait avant Aura : thème, barre des tâches, fond d'écran, alimentation…",
+            "Windows retrouve exactement les réglages qu'il avait avant Purple : thème, barre des tâches, fond d'écran, alimentation…",
             "Restaurer", () =>
             {
                 int errors = Reg.RestoreAll();
@@ -255,7 +255,7 @@ public static partial class Pages
         var modes = new UniformGrid { Columns = 2, Margin = new Thickness(10, 22, 10, 18) };
         modes.Children.Add(ModePreview(mw, false, !dark));
         modes.Children.Add(ModePreview(mw, true, dark));
-        sp.Children.Add(Ui.Group("MODE", "Aura suit ce choix si son propre thème est sur Auto.", new FrameworkElement[] { modes }));
+        sp.Children.Add(Ui.Group("MODE", "Purple suit ce choix si son propre thème est sur Auto.", new FrameworkElement[] { modes }));
 
         // ---- accent colors ----
         var current = AccentColor.Current;
@@ -282,7 +282,7 @@ public static partial class Pages
             });
             wrap.Children.Add(dot);
         }
-        sp.Children.Add(Ui.Group("COULEUR D'ACCENT", "Boutons, sélection, menu Démarrer… et Aura prend la même couleur.", new FrameworkElement[] { wrap }));
+        sp.Children.Add(Ui.Group("COULEUR D'ACCENT", "Boutons, sélection, menu Démarrer… et Purple prend la même couleur.", new FrameworkElement[] { wrap }));
 
         sp.Children.Add(Ui.Group("EFFETS", null, new[]
         {
@@ -463,13 +463,13 @@ public static partial class Pages
     }
 
     // ======================================================================
-    // Réglages d'Aura
+    // Réglages de Purple
     // ======================================================================
 
-    public static FrameworkElement AuraSettings(MainWindow mw)
+    public static FrameworkElement PurpleSettings(MainWindow mw)
     {
         var s = mw.Settings;
-        var sp = PageRoot("Réglages d'Aura", null);
+        var sp = PageRoot("Réglages de Purple", null);
 
         var modes = new[] { "Auto", "Clair", "Sombre" };
         var theme = Ui.Segmented(modes, Math.Max(0, Array.IndexOf(modes, s.Mode)), i =>
@@ -487,7 +487,7 @@ public static partial class Pages
         });
         glass.IsEnabled = Native.SupportsBackdrop;
         var anim = Ui.Switch(s.Animations, (v, _) => { s.Animations = v; Ui.AnimationsEnabled = v; s.Save(); });
-        sp.Children.Add(Ui.Group("AURA", Native.SupportsBackdrop ? null : "L'effet verre demande Windows 11 (version 22H2 ou plus récente).", new[]
+        sp.Children.Add(Ui.Group("PURPLE", Native.SupportsBackdrop ? null : "L'effet verre demande Windows 11 (version 22H2 ou plus récente).", new[]
         {
             Ui.Row("Thème", "Auto suit le mode de Windows.", theme),
             Ui.Row("Effet verre", "La fenêtre laisse deviner ton fond d'écran, flouté.", glass),
@@ -496,10 +496,10 @@ public static partial class Pages
 
         int count = Reg.ChangeCount;
         sp.Children.Add(Ui.Group("SAUVEGARDE",
-            "Avant de toucher à un réglage, Aura note sa valeur d'origine. « Tout restaurer » remet Windows exactement comme avant.",
+            "Avant de toucher à un réglage, Purple note sa valeur d'origine. « Tout restaurer » remet Windows exactement comme avant.",
             new[]
             {
-                Ui.Row("Réglages modifiés par Aura", null, Ui.Text(count.ToString(), 15, "SubText")),
+                Ui.Row("Réglages modifiés par Purple", null, Ui.Text(count.ToString(), 15, "SubText")),
                 Ui.Row("Tout restaurer", null, null, count > 0 ? () => RestoreAll(mw) : null, null, count > 0 ? "Red" : "Tertiary"),
             }));
 
@@ -523,8 +523,8 @@ public static partial class Pages
             }),
         };
         if (Installer.IsRunningInstalled)
-            help.Add(Ui.Row("Désinstaller Aura", null, null, () =>
-                mw.Confirm("Désinstaller Aura ?", "Windows retrouve d'abord ses réglages d'origine, puis Aura est supprimé.", "Désinstaller", () =>
+            help.Add(Ui.Row("Désinstaller Purple", null, null, () =>
+                mw.Confirm("Désinstaller Purple ?", "Windows retrouve d'abord ses réglages d'origine, puis Purple est supprimé.", "Désinstaller", () =>
                 {
                     Installer.Uninstall(restoreWindows: true);
                     Application.Current.Shutdown();
@@ -537,8 +537,8 @@ public static partial class Pages
     {
         mw.Toast("Recherche d'une mise à jour…");
         var r = await Updater.CheckAsync();
-        if (r == null) { mw.Toast("Aura est à jour"); return; }
-        mw.Confirm($"Aura {r.Version} est disponible", string.IsNullOrWhiteSpace(r.Notes) ? "Une nouvelle version est prête." : r.Notes, "Mettre à jour", async () =>
+        if (r == null) { mw.Toast("Purple est à jour"); return; }
+        mw.Confirm($"Purple {r.Version} est disponible", string.IsNullOrWhiteSpace(r.Notes) ? "Une nouvelle version est prête." : r.Notes, "Mettre à jour", async () =>
         {
             try
             {

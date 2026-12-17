@@ -1,21 +1,21 @@
 using Microsoft.Win32;
 
-namespace Aura;
+namespace Purple;
 
 /// <summary>
-/// Aura installs itself like Clipr: Aura-Setup.exe carries the app inside, copies it to
-/// %LOCALAPPDATA%\Programs\Aura (no admin rights), creates shortcuts and registers in "Apps &amp; features".
+/// Purple installs itself like Clipr: Purple-Setup.exe carries the app inside, copies it to
+/// %LOCALAPPDATA%\Programs\Purple (no admin rights), creates shortcuts and registers in "Apps &amp; features".
 /// </summary>
 public static class Installer
 {
-    private const string AppKey = @"Software\Aura";
-    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Aura";
+    private const string AppKey = @"Software\Purple";
+    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Purple";
 
     public static string Version =>
         typeof(Installer).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0";
 
     public static string DefaultDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Aura");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Purple");
 
     public static string? InstalledDir
     {
@@ -39,23 +39,23 @@ public static class Installer
         }
     }
 
-    public static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Aura.lnk");
-    public static string DesktopShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Aura.lnk");
+    public static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Purple.lnk");
+    public static string DesktopShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Purple.lnk");
 
     public sealed record Options(string Dir, bool DesktopShortcut);
 
     public static string NormalizeDir(string picked) =>
-        string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "Aura", StringComparison.OrdinalIgnoreCase)
+        string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "Purple", StringComparison.OrdinalIgnoreCase)
             ? picked.TrimEnd('\\')
-            : Path.Combine(picked, "Aura");
+            : Path.Combine(picked, "Purple");
 
     public enum Step { Copy, Prepare, Finish }
 
-    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceInfo("Payload.Aura.exe.br") != null;
+    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceInfo("Payload.Purple.exe.br") != null;
 
     private static async Task ExtractPayload(string target, Action<double> progress, long expected, CancellationToken ct)
     {
-        await using var res = typeof(Installer).Assembly.GetManifestResourceStream("Payload.Aura.exe.br")
+        await using var res = typeof(Installer).Assembly.GetManifestResourceStream("Payload.Purple.exe.br")
             ?? throw new InvalidDataException("Fichier d'installation incomplet.");
         await using var brotli = new System.IO.Compression.BrotliStream(res, System.IO.Compression.CompressionMode.Decompress);
         await using (var dst = new FileStream(target + ".new", FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
@@ -79,7 +79,7 @@ public static class Installer
         o = o with { Dir = NormalizeDir(o.Dir) };
         await Task.Run(() => CloseRunningInstances(o.Dir), ct);
         Directory.CreateDirectory(o.Dir);
-        string target = Path.Combine(o.Dir, "Aura.exe");
+        string target = Path.Combine(o.Dir, "Purple.exe");
         if (HasPayload)
         {
             await ExtractPayload(target, f => progress.Report((Step.Copy, f, "Installation de l'application…")), 150_000_000, ct);
@@ -95,14 +95,14 @@ public static class Installer
             {
                 await dst.WriteAsync(buf.AsMemory(0, read), ct);
                 done += read;
-                progress.Report((Step.Copy, (double)done / total, "Copie d'Aura…"));
+                progress.Report((Step.Copy, (double)done / total, "Copie de Purple…"));
             }
             dst.Close();
             File.Move(target + ".new", target, overwrite: true);
         }
-        progress.Report((Step.Copy, 1, "Aura est copié"));
+        progress.Report((Step.Copy, 1, "Purple est copié"));
 
-        // check the tools Aura relies on
+        // check the tools Purple relies on
         progress.Report((Step.Prepare, 0.3, "Vérification de winget…"));
         await Task.Delay(250, ct);
         string detail = Winget.Available ? "Téléchargements prêts" : "winget absent : la Bibliothèque te proposera de l'installer";
@@ -120,9 +120,9 @@ public static class Installer
             using (var k = Registry.CurrentUser.CreateSubKey(AppKey)) k.SetValue("InstallDir", o.Dir);
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
-                k.SetValue("DisplayName", "Aura");
+                k.SetValue("DisplayName", "Purple");
                 k.SetValue("DisplayVersion", Version);
-                k.SetValue("Publisher", "Aura");
+                k.SetValue("Publisher", "Purple");
                 k.SetValue("DisplayIcon", target);
                 k.SetValue("InstallLocation", o.Dir);
                 k.SetValue("UninstallString", $"\"{target}\" --uninstall");
@@ -138,7 +138,7 @@ public static class Installer
 
     private static void CloseRunningInstances(string dir)
     {
-        foreach (var p in Process.GetProcessesByName("Aura"))
+        foreach (var p in Process.GetProcessesByName("Purple"))
         {
             try
             {
@@ -183,7 +183,7 @@ public static class Installer
         try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
-    /// <summary>Removes Aura. Windows settings are restored first if the user asked for it.</summary>
+    /// <summary>Removes Purple. Windows settings are restored first if the user asked for it.</summary>
     public static void Uninstall(bool restoreWindows)
     {
         if (restoreWindows) { try { Reg.RestoreAll(); } catch (Exception ex) { Log.Write("Restore on uninstall: " + ex.Message); } }
@@ -193,10 +193,10 @@ public static class Installer
         TryDelete(DesktopShortcut);
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(AppKey, false); } catch { }
-        try { Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aura"), true); } catch { }
+        try { Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Purple"), true); } catch { }
 
         // The running exe cannot delete itself: a hidden cmd finishes the job once we have exited.
-        string exe = Path.Combine(dir, "Aura.exe");
+        string exe = Path.Combine(dir, "Purple.exe");
         Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 > nul & del /f /q \"{exe}\" & rmdir \"{dir}\"")
         {
             CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden,

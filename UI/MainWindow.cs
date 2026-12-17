@@ -7,7 +7,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Shell;
 
-namespace Aura.UI;
+namespace Purple.UI;
 
 /// <summary>
 /// The main window, laid out like the iPad Settings app: a frosted sidebar with colored icons on the
@@ -27,7 +27,7 @@ public sealed class MainWindow : Window
         new("Performances", "M13,2 L5,13.5 L11.5,13.5 L10.5,22 L19,10 L12.5,10 Z", "#30D158", "#28A745", Pages.Performance, 2),
         new("Confidentialité", "M12,3 L19,6 L19,11.5 C19,16 16,19.5 12,21 C8,19.5 5,16 5,11.5 L5,6 Z M9,12 L11,14 L15,10", "#0A84FF", "#0040DD", Pages.Privacy, 2),
         new("Bibliothèque", "M12,4 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M5,19 L19,19", "#FF375F", "#FF9F0A", Pages.Library, 3),
-        new("Réglages d'Aura", "M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 Z M12,2.5 L12,5 M12,19 L12,21.5 M2.5,12 L5,12 M19,12 L21.5,12 M5.3,5.3 L7,7 M17,17 L18.7,18.7 M5.3,18.7 L7,17 M17,7 L18.7,5.3", "#8E8E93", "#48484A", Pages.AuraSettings, 4),
+        new("Réglages de Purple", "M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 Z M12,2.5 L12,5 M12,19 L12,21.5 M2.5,12 L5,12 M19,12 L21.5,12 M5.3,5.3 L7,7 M17,17 L18.7,18.7 M5.3,18.7 L7,17 M17,7 L18.7,5.3", "#8E8E93", "#48484A", Pages.PurpleSettings, 4),
     };
 
     public AppSettings Settings { get; }
@@ -45,12 +45,12 @@ public sealed class MainWindow : Window
     public MainWindow(AppSettings settings, int startPage = 0)
     {
         Settings = settings;
-        Title = "Aura";
+        Title = "Purple";
         Width = 1140; Height = 760; MinWidth = 960; MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = Ui.Font("UiFont");
         UseLayoutRounding = true;
-        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Aura.ico"));
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Purple.ico"));
         _glass = settings.Glass && Native.SupportsBackdrop;
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
@@ -132,7 +132,7 @@ public sealed class MainWindow : Window
         _root.ColumnDefinitions.Add(new ColumnDefinition());
 
         // ---- the aura: soft colored light behind everything ----
-        BuildAura();
+        BuildPurple();
         Grid.SetColumnSpan(_aura, 2);
         _root.Children.Add(_aura);
 
@@ -152,7 +152,7 @@ public sealed class MainWindow : Window
         WindowChrome.SetIsHitTestVisibleInChrome(header, false);
         header.Children.Add(Ui.Logo(40));
         var names = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        names.Children.Add(Ui.Text("Aura", 23, "Text", FontWeights.Bold, true));
+        names.Children.Add(Ui.Text("Purple", 23, "Text", FontWeights.Bold, true));
         names.Children.Add(Ui.Text("Ton Windows, à ta façon", 12.5, "SubText"));
         header.Children.Add(names);
         DockPanel.SetDock(header, Dock.Top);
@@ -223,7 +223,7 @@ public sealed class MainWindow : Window
         return b;
     }
 
-    private void BuildAura()
+    private void BuildPurple()
     {
         _aura.Children.Clear();
         _aura.Children.Add(new Border { Background = Ui.Brush(_glass ? "Bg2" : "Bg"), Opacity = _glass ? (Theme.Dark ? 0.55 : 0.45) : 1 });

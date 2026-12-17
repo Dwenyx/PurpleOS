@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace Aura;
+namespace Purple;
 
 /// <summary>
-/// Every Windows setting Aura changes goes through here. Before a value is changed for the first time,
+/// Every Windows setting Purple changes goes through here. Before a value is changed for the first time,
 /// its original state is saved, so "Tout restaurer" can put Windows back exactly as it was.
 /// Only the current user's registry (HKCU) is touched: no admin rights needed.
 /// </summary>
@@ -173,7 +173,7 @@ public static class Reg
 
     // ---------------- Restore ----------------
 
-    /// <summary>Puts back every value Aura changed. Returns the number of errors.</summary>
+    /// <summary>Puts back every value Purple changed. Returns the number of errors.</summary>
     public static int RestoreAll()
     {
         int errors = 0;
@@ -185,7 +185,7 @@ public static class Reg
                 {
                     if (e.IsKey)
                     {
-                        // Aura only creates keys; a key that existed before is left alone
+                        // Purple only creates keys; a key that existed before is left alone
                         if (!e.Existed) Registry.CurrentUser.DeleteSubKeyTree(e.Path, false);
                         continue;
                     }

@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 using Path = System.Windows.Shapes.Path;
 using WpfApp = System.Windows.Application;
 
-namespace Aura.UI;
+namespace Purple.UI;
 
 /// <summary>Small helpers to build an iOS-like UI in code and animate it.</summary>
 public static class Ui

@@ -2,11 +2,11 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Aura;
+namespace Purple;
 
 /// <summary>
 /// Soft, colorful gradient wallpapers in the spirit of recent iPhone wallpapers.
-/// They are drawn by Aura itself at the exact size of the screen, so they are always sharp.
+/// They are drawn by Purple itself at the exact size of the screen, so they are always sharp.
 /// </summary>
 public static class Wallpapers
 {
@@ -72,7 +72,7 @@ public static class Wallpapers
         var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(visual);
         Directory.CreateDirectory(Folder);
-        string path = Path.Combine(Folder, $"Aura - {d.Name} {w}x{h}.png");
+        string path = Path.Combine(Folder, $"Purple - {d.Name} {w}x{h}.png");
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));
         using (var fs = File.Create(path)) enc.Save(fs);

@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using System.Windows.Media;
 
-namespace Aura;
+namespace Purple;
 
 /// <summary>Windows accent color (Start, taskbar, buttons, selection) set from any color.</summary>
 public static class AccentColor

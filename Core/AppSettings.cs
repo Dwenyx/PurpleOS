@@ -1,20 +1,20 @@
 using System.Text.Json;
 
-namespace Aura;
+namespace Purple;
 
-/// <summary>Aura's own preferences (not the Windows settings it changes).</summary>
+/// <summary>Purple's own preferences (not the Windows settings it changes).</summary>
 public sealed class AppSettings
 {
     /// <summary>Auto (follows Windows), Clair or Sombre.</summary>
     public string Mode { get; set; } = "Auto";
-    public string AccentHex { get; set; } = "#0A84FF";
+    public string AccentHex { get; set; } = "#BF5AF2";
     /// <summary>Frosted-glass window (Windows 11 22H2+).</summary>
     public bool Glass { get; set; } = true;
     public bool Animations { get; set; } = true;
     public bool WelcomeShown { get; set; }
 
     private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aura", "settings.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Purple", "settings.json");
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 

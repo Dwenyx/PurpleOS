@@ -1,5 +1,5 @@
-# Push a tag like v0.2.0 (matching <Version> in Aura.csproj): this builds Aura-Setup.exe
-# and publishes it as a GitHub release. Every installed Aura offers the update at next launch.
+# Push a tag like v0.2.0 (matching <Version> in Purple.csproj): this builds Purple-Setup.exe
+# and publishes it as a GitHub release. Every installed Purple offers the update at next launch.
 name: Release
 on:
   push:
@@ -21,6 +21,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VER=$(grep -oP '(?<=<Version>)[^<]+' Aura.csproj)
+          VER=$(grep -oP '(?<=<Version>)[^<]+' Purple.csproj)
           NOTES=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" 2>/dev/null || true)
-          gh release create "v$VER" dist/Aura-Setup.exe --title "Aura $VER" --notes "${NOTES:-Aura $VER}"
+          gh release create "v$VER" dist/Purple-Setup.exe --title "Purple $VER" --notes "${NOTES:-Purple $VER}"

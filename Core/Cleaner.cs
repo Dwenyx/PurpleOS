@@ -1,4 +1,4 @@
-namespace Aura;
+namespace Purple;
 
 /// <summary>Frees disk space: temporary files (older than a day) and the recycle bin.</summary>
 public static class Cleaner
