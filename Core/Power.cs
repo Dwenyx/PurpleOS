@@ -23,6 +23,17 @@ public static class Power
         return output;
     }
 
+    private static string? _cached;
+    private static DateTime _cachedAt;
+
+    /// <summary>Last known plan, without waiting (powercfg can take a moment). Refreshes in the background.</summary>
+    public static string? ActiveCached()
+    {
+        if (_cached == null || DateTime.Now - _cachedAt > TimeSpan.FromSeconds(20))
+            ThreadPool.QueueUserWorkItem(_ => { var a = Active(); if (a != null) { _cached = a; _cachedAt = DateTime.Now; } });
+        return _cached;
+    }
+
     public static string? Active()
     {
         try
@@ -44,5 +55,6 @@ public static class Power
         var current = Active();
         if (current != null) Reg.RememberExtra("powerScheme", current);
         Run("/setactive " + guid);
+        _cached = guid; _cachedAt = DateTime.Now;
     }
 }

@@ -30,9 +30,13 @@ public sealed class MainWindow : Window
         new("Confidentialité", "M12,3 L19,6 L19,11.5 C19,16 16,19.5 12,21 C8,19.5 5,16 5,11.5 L5,6 Z M9,12 L11,14 L15,10", "#FF9F0A", "#FF6A00", Pages.Privacy),
         new("Store", "M12,4 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M5,19 L19,19", "#2997FF", "#0058D6", Pages.Library),
         new("Réglages", "M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 Z M12,2.5 L12,5 M12,19 L12,21.5 M2.5,12 L5,12 M19,12 L21.5,12 M5.3,5.3 L7,7 M17,17 L18.7,18.7 M5.3,18.7 L7,17 M17,7 L18.7,5.3", "#8E8E93", "#3A3A3C", Pages.PurpleOSSettings),
+        new("Bureau", "M3,4 L21,4 L21,15 L3,15 Z M7,19 L17,19 M7.5,12 L8.5,12 M11.5,12 L12.5,12 M15.5,12 L16.5,12", "#FF375F", "#BF5AF2", Pages.Desktop),
     };
 
-    private static readonly int[] HomeApps = { 1, 3, 4, 5, 6 };
+    /// <summary>The "Bureau" app: Dock, menu bar and Control Center settings.</summary>
+    public const int DesktopPage = 9;
+
+    private static readonly int[] HomeApps = { 9, 1, 3, 4, 5, 6 };
     private static readonly int[] DockApps = { 0, 2, 7, 8 };
     private static readonly CultureInfo Fr = new("fr-FR");
 
@@ -66,10 +70,11 @@ public sealed class MainWindow : Window
             CaptionHeight = 40, ResizeBorderThickness = new Thickness(6), CornerRadius = new CornerRadius(0),
             GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false,
         });
-        Theme.GlassActive = false;
+        Theme.GlassActive = true; // cards are frosted glass over the blurred wallpaper
         Content = _root;
         _root.Children.Add(_home);
         _root.Children.Add(_app);
+        _root.Children.Add(_fade);
         _root.Children.Add(_captions);
         _root.Children.Add(_overlay);
         _home.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -105,11 +110,48 @@ public sealed class MainWindow : Window
 
     private void OnThemeChanged()
     {
-        try { Rebuild(); }
+        try { CrossFade(Rebuild); }
         catch (Exception ex) { Log.Write("Theme change: " + ex); }
     }
 
-    public void Refresh() => Rebuild();
+    /// <summary>
+    /// Smooth change: a picture of the window as it is now is laid on top, the window is rebuilt
+    /// underneath, then the picture fades away. No flash, no visible rebuild.
+    /// </summary>
+    public void CrossFade(Action change)
+    {
+        Image? shot = null;
+        if (Ui.AnimationsEnabled && _root.ActualWidth > 0 && _root.ActualHeight > 0)
+        {
+            try
+            {
+                var dpi = VisualTreeHelper.GetDpi(this);
+                var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)(_root.ActualWidth * dpi.DpiScaleX), (int)(_root.ActualHeight * dpi.DpiScaleY),
+                    96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
+                bmp.Render(_root);
+                bmp.Freeze();
+                shot = new Image { Source = bmp, Stretch = Stretch.Fill, IsHitTestVisible = false };
+            }
+            catch (Exception ex) { Log.Write("Snapshot: " + ex.Message); }
+        }
+        change();
+        if (shot == null) return;
+        _fade.Children.Clear();
+        _fade.Children.Add(shot);
+        Ui.Animate(shot, OpacityProperty, 0, 340, Ui.Out, 30, 1, () => _fade.Children.Remove(shot));
+    }
+
+    private readonly Grid _fade = new() { IsHitTestVisible = false };
+
+    /// <summary>Animated parts are drawn once as a bitmap while they move (much smoother), then go back to live.</summary>
+    private static void Cache(UIElement el, bool on)
+    {
+        if (on) el.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1, SnapsToDevicePixels = false };
+        else el.CacheMode = null;
+    }
+
+    public void Refresh() => CrossFade(Rebuild);
 
     /// <summary>Rebuilds everything with the current palette, staying where the user is.</summary>
     public void Rebuild()
@@ -138,7 +180,7 @@ public sealed class MainWindow : Window
 
         // wallpaper
         var def = Wallpapers.All.First(w => w.Name == (Theme.Dark ? "Purple" : "Lilas"));
-        _home.Children.Add(new Border { Background = new DrawingBrush(Wallpapers.Draw(def, 1600, 1000)) { Stretch = Stretch.UniformToFill } });
+        _home.Children.Add(new Border { Background = Wallpapers.Brush(def, 1600, 1000) });
 
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status bar
@@ -298,6 +340,15 @@ public sealed class MainWindow : Window
     {
         _app.Children.Clear();
         _app.RowDefinitions.Clear();
+        // frosted background: the wallpaper rendered tiny and stretched is naturally blurred (and costs nothing)
+        var def = Wallpapers.All.First(w => w.Name == (Theme.Dark ? "Purple" : "Lilas"));
+        var blur = new Image { Source = Wallpapers.Bitmap(def, 96, 60), Stretch = Stretch.UniformToFill };
+        RenderOptions.SetBitmapScalingMode(blur, BitmapScalingMode.Linear);
+        Grid.SetRowSpan(blur, 2);
+        _app.Children.Add(blur);
+        var veil = new Border { Background = Ui.Brush("Bg"), Opacity = Theme.Dark ? 0.72 : 0.62 };
+        Grid.SetRowSpan(veil, 2);
+        _app.Children.Add(veil);
         _app.Background = Ui.Brush("Bg");
         _app.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
         _app.RowDefinitions.Add(new RowDefinition());
@@ -409,12 +460,14 @@ public sealed class MainWindow : Window
             }
             _app.RenderTransformOrigin = _openFrom;
             var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
-            Ui.Animate(_appScale, ScaleTransform.ScaleXProperty, 1, 480, ease, 0, 0.12);
-            Ui.Animate(_appScale, ScaleTransform.ScaleYProperty, 1, 480, ease, 0, 0.12);
-            Ui.Animate(_app, OpacityProperty, 1, 220, Ui.Out, 0, 0);
-            Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1.06, 480, ease);
-            Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1.06, 480, ease, 0, null, () =>
+            Cache(_app, true); Cache(_home, true);
+            Ui.Animate(_appScale, ScaleTransform.ScaleXProperty, 1, 460, ease, 0, 0.12);
+            Ui.Animate(_appScale, ScaleTransform.ScaleYProperty, 1, 460, ease, 0, 0.12, () => Cache(_app, false));
+            Ui.Animate(_app, OpacityProperty, 1, 200, Ui.Out, 0, 0);
+            Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1.06, 460, ease);
+            Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1.06, 460, ease, 0, null, () =>
             {
+                Cache(_home, false);
                 if (_current >= 0) _home.Visibility = Visibility.Collapsed;
             });
         }
@@ -438,14 +491,16 @@ public sealed class MainWindow : Window
         }
         var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
         _app.RenderTransformOrigin = _openFrom;
+        Cache(_app, true); Cache(_home, true);
+        Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1, 420, ease, 0, 1.06, () => Cache(_home, false));
         Ui.Animate(_appScale, ScaleTransform.ScaleXProperty, 0.12, 380, ease);
         Ui.Animate(_appScale, ScaleTransform.ScaleYProperty, 0.12, 380, ease);
         Ui.Animate(_app, OpacityProperty, 0, 260, Ui.Out, 80, null, () =>
         {
+            Cache(_app, false);
             if (_current < 0) _app.Visibility = Visibility.Collapsed;
         });
         Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1, 420, ease, 0, 1.06);
-        Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1, 420, ease, 0, 1.06);
     }
 
     // ======================================================================

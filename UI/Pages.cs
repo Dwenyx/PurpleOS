@@ -117,7 +117,7 @@ public static partial class Pages
         preview.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(18, 18, 0, 0),
-            Background = new DrawingBrush(Wallpapers.Draw(def, 400, 150)) { Stretch = Stretch.UniformToFill },
+            Background = Wallpapers.Brush(def, 400, 150),
         });
         var dock = new Border
         {
@@ -253,7 +253,7 @@ public static partial class Pages
         phone.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(14),
-            Background = new DrawingBrush(Wallpapers.Draw(def, 150, 100)) { Stretch = Stretch.UniformToFill },
+            Background = Wallpapers.Brush(def, 150, 100),
             BorderBrush = selected ? Ui.Brush("Accent") : Ui.Brush("Separator"),
             BorderThickness = new Thickness(selected ? 3 : 1),
         });
@@ -316,7 +316,7 @@ public static partial class Pages
             var thumb = new Border
             {
                 Height = 128, CornerRadius = new CornerRadius(18),
-                Background = new ImageBrush(Wallpapers.Thumbnail(def, 300, 190)) { Stretch = Stretch.UniformToFill },
+                Background = Wallpapers.Brush(def, 300, 190),
                 BorderBrush = Ui.Brush("Edge"), BorderThickness = new Thickness(1),
                 Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Direction = 270, Opacity = Theme.Dark ? 0.5 : 0.15, Color = Colors.Black },
             };

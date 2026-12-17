@@ -55,6 +55,21 @@ public static class Theme
         Set(res, "AccentHover", Lerp(Accent, Colors.White, 0.15));
         Set(res, "AccentSoft", Color.FromArgb(Dark ? (byte)0x33 : (byte)0x22, Accent.R, Accent.G, Accent.B));
         Set(res, "OnAccent", Luminance(Accent) > 0.7 ? Colors.Black : Colors.White);
+        // Liquid Glass buttons
+        var grad = new LinearGradientBrush(Lerp(Accent, Colors.White, 0.14), Lerp(Accent, Colors.Black, 0.22), 90);
+        grad.Freeze();
+        res["AccentGlass"] = grad;
+        var edge = new LinearGradientBrush(Color.FromArgb(0x90, 255, 255, 255), Color.FromArgb(0x10, 255, 255, 255), 90);
+        edge.Freeze();
+        res["GlassEdge"] = edge;
+        var glassFill = new LinearGradientBrush(
+            Dark ? Color.FromArgb(0x38, 255, 255, 255) : Color.FromArgb(0xB0, 255, 255, 255),
+            Dark ? Color.FromArgb(0x14, 255, 255, 255) : Color.FromArgb(0x70, 255, 255, 255), 90);
+        glassFill.Freeze();
+        res["GlassFill"] = glassFill;
+        var tint = new LinearGradientBrush(Color.FromArgb(Dark ? (byte)0x55 : (byte)0x38, Accent.R, Accent.G, Accent.B), Color.FromArgb(Dark ? (byte)0x22 : (byte)0x18, Accent.R, Accent.G, Accent.B), 90);
+        tint.Freeze();
+        res["AccentTintGlass"] = tint;
 
         res["UiFont"] = new FontFamily("Segoe UI Variable Text, Segoe UI");
         res["DisplayFont"] = new FontFamily("Segoe UI Variable Display, Segoe UI");

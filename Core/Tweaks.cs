@@ -216,7 +216,7 @@ public static class Tweaks
     {
         Title = "Mode d'alimentation",
         Options = new[] { "Économie", "Équilibré", "Performances" },
-        Get = () => Power.Active() switch { Power.Saver => 0, Power.High => 2, _ => 1 },
+        Get = () => Power.ActiveCached() switch { Power.Saver => 0, Power.High => 2, _ => 1 },
         Set = i => Power.SetActive(i switch { 0 => Power.Saver, 2 => Power.High, _ => Power.Balanced }),
     };
 

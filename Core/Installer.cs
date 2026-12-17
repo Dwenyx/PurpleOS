@@ -209,8 +209,17 @@ public static class Installer
     public static void Uninstall(bool restoreWindows)
     {
         if (restoreWindows) { try { Reg.RestoreAll(); } catch (Exception ex) { Log.Write("Restore on uninstall: " + ex.Message); } }
+        // the PurpleOS desktop: the Windows taskbar comes back, no more start with Windows
+        try
+        {
+            if (System.Windows.Application.Current is App app) app.StopShell();
+            Shell.Taskbar.Restore(AppSettings.Load());
+            Shell.ShellService.StartWithWindows(false);
+        }
+        catch (Exception ex) { Log.Write("Shell on uninstall: " + ex.Message); }
         string dir = InstalledDir ?? Path.GetDirectoryName(CurrentExe)!;
         CloseRunningInstances(dir);
+        try { Shell.Taskbar.Restore(AppSettings.Load()); } catch { } // again: a running PurpleOS may have hidden it meanwhile
         TryDelete(StartMenuShortcut);
         TryDelete(DesktopShortcut);
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }

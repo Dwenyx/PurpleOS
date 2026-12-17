@@ -1,4 +1,5 @@
 using System.Windows;
+using PurpleOS.Shell;
 using PurpleOS.UI;
 
 namespace PurpleOS;
@@ -9,6 +10,10 @@ public partial class App : Application
     private EventWaitHandle? _showSignal;
     private MainWindow? _window;
     private AppSettings _settings = new();
+    private ShellService? _shell;
+
+    /// <summary>The PurpleOS desktop (Dock, menu bar). Exists once the installed app is running.</summary>
+    public ShellService Shell => _shell ??= new ShellService(_settings);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -27,7 +32,12 @@ public partial class App : Application
     private void StartupCore(StartupEventArgs e)
     {
         DispatcherUnhandledException += (_, ex) => { Log.Write("UI exception: " + ex.Exception); ex.Handled = true; };
-        AppDomain.CurrentDomain.UnhandledException += (_, ex) => Log.Write("Unhandled: " + ex.ExceptionObject);
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
+        {
+            Log.Write("Unhandled: " + ex.ExceptionObject);
+            Taskbar.Restore(_settings); // never leave Windows without its taskbar
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { if (_shell != null) Taskbar.Restore(_settings); };
         var args = e.Args.Select(a => a.ToLowerInvariant()).ToHashSet();
         _settings = AppSettings.Load();
         Ui.AnimationsEnabled = _settings.Animations;
@@ -70,12 +80,7 @@ public partial class App : Application
         new Thread(() =>
         {
             while (_showSignal.WaitOne())
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (_window == null) return;
-                    if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-                    _window.Activate();
-                });
+                Dispatcher.BeginInvoke(() => ShowMain());
         }) { IsBackground = true, Name = "PurpleOS show signal" }.Start();
 
         // follow Windows' light/dark mode live when PurpleOS's theme is on Auto
@@ -89,16 +94,73 @@ public partial class App : Application
         };
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        SplashWindow.Run(() => Open(-1));
+        bool quiet = args.Contains("--shell");
+        if (quiet && !_settings.ShellActive) quiet = false; // desktop switched off since: open normally
+        if (_settings.ShellActive) Shell.Apply();
+        if (quiet) Log.Write("Started with Windows: PurpleOS desktop only");
+        else SplashWindow.Run(() => { Open(-1); OfferDesktop(); });
         _ = CheckUpdateQuietly();
+    }
+
+    /// <summary>Opens the main window, or brings it to the front, optionally on a page.</summary>
+    public void ShowMain(int page = -1)
+    {
+        if (_window == null) { Open(page); return; }
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+        if (page >= 0) _window.Navigate(page);
+    }
+
+    /// <summary>Closes everything: the Dock and menu bar go away and the Windows taskbar comes back.</summary>
+    public void Quit()
+    {
+        StopShell();
+        Shutdown();
+    }
+
+    public void StopShell()
+    {
+        try { _shell?.Stop(); } catch (Exception ex) { Log.Write("Stop shell: " + ex.Message); }
+        Taskbar.Restore(_settings);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_shell != null) StopShell();
+        base.OnExit(e);
+    }
+
+    /// <summary>First launch of 0.2: suggest the new Dock and menu bar once.</summary>
+    private void OfferDesktop()
+    {
+        if (_settings.ShellOffered || _settings.ShellActive) return;
+        Ui.After(1400, () =>
+        {
+            if (_window == null) return;
+            _settings.ShellOffered = true;
+            _settings.Save();
+            _window.Confirm("Essayer le bureau PurpleOS ?",
+                "Un Dock en verre dont les icônes grandissent sous la souris, et une barre de menus avec un Centre de contrôle. La barre des tâches Windows revient dès que vous le désactivez (rubrique Bureau).",
+                "Activer", () =>
+                {
+                    _settings.DockEnabled = true;
+                    _settings.MenuBarEnabled = true;
+                    _settings.Save();
+                    Shell.Apply();
+                });
+        });
     }
 
     private void Open(int page)
     {
         _window = new MainWindow(_settings, page);
-        _window.Closed += (_, _) =>
+        var w = _window;
+        w.Closed += (_, _) =>
         {
             if (_reopening) return;
+            if (_window == w) _window = null;
+            // the Dock and menu bar keep running when the window is closed
+            if (_settings.ShellActive) return;
             Shutdown();
         };
         _window.Show();

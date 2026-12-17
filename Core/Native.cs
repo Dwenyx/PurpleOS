@@ -16,8 +16,12 @@ public static class Native
     /// <summary>Tells Explorer and every app that a setting changed (theme, taskbar, environment…).</summary>
     public static void Broadcast(string area)
     {
-        try { SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, area, 0x0002, 1000, out _); }
-        catch (Exception ex) { Log.Write("Broadcast: " + ex.Message); }
+        // a busy app can make this wait up to a second: never on the UI thread
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, area, 0x0002, 1000, out IntPtr _); }
+            catch (Exception ex) { Log.Write("Broadcast: " + ex.Message); }
+        });
     }
 
     public static void BroadcastAll()

@@ -36,12 +36,13 @@
     </Setter>
   </Style>
 
-  <!-- Capsule buttons with a springy press (Clipr's feel, iOS shape) -->
+  <!-- Liquid Glass buttons: capsule, glossy top highlight, soft glow at the bottom, light rim -->
   <Style x:Key="CapsuleBase" TargetType="Button">
     <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
     <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Padding" Value="20,9"/>
+    <Setter Property="MinHeight" Value="36"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Focusable" Value="False"/>
     <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -51,26 +52,50 @@
         <ControlTemplate TargetType="Button">
           <Grid>
             <Border x:Name="Bd" CornerRadius="999" Background="{TemplateBinding Background}"/>
+            <!-- glass: light from the top -->
+            <Border CornerRadius="999" Margin="1">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                  <GradientStop Color="#38FFFFFF" Offset="0"/>
+                  <GradientStop Color="#0AFFFFFF" Offset="0.5"/>
+                  <GradientStop Color="#00FFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <!-- glow pooling at the bottom, like light through glass -->
+            <Border CornerRadius="999">
+              <Border.Background>
+                <RadialGradientBrush Center="0.5,1.15" GradientOrigin="0.5,1.15" RadiusX="0.55" RadiusY="0.9">
+                  <GradientStop Color="#33FFFFFF" Offset="0"/>
+                  <GradientStop Color="#00FFFFFF" Offset="1"/>
+                </RadialGradientBrush>
+              </Border.Background>
+            </Border>
+            <Border CornerRadius="999" BorderThickness="1" BorderBrush="{DynamicResource GlassEdge}"/>
             <Border x:Name="Hover" CornerRadius="999" Background="White" Opacity="0"/>
             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.14" Duration="0:0:0.15"/>
+                <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0:0:0.18"/>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase Amplitude="0.4" EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
               </Storyboard></BeginStoryboard></Trigger.EnterActions>
               <Trigger.ExitActions><BeginStoryboard><Storyboard>
                 <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.25"/>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.25"/>
               </Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.94" Duration="0:0:0.08"/>
-                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.94" Duration="0:0:0.08"/>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.95" Duration="0:0:0.08"/>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.95" Duration="0:0:0.08"/>
               </Storyboard></BeginStoryboard></Trigger.EnterActions>
               <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.4"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="1" Springiness="6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.4"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="1" Springiness="6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.45"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="1" Springiness="6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.45"><DoubleAnimation.EasingFunction><ElasticEase Oscillations="1" Springiness="6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
               </Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
@@ -82,27 +107,27 @@
     </Setter>
   </Style>
 
-  <!-- Filled: accent capsule -->
+  <!-- Filled: accent glass -->
   <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource CapsuleBase}">
-    <Setter Property="Background" Value="{DynamicResource Accent}"/>
+    <Setter Property="Background" Value="{DynamicResource AccentGlass}"/>
     <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
   </Style>
 
-  <!-- Tinted: soft accent background, accent text (iOS 15+ "tinted" button) -->
+  <!-- Tinted: accent-colored glass, accent text -->
   <Style x:Key="TintedButton" TargetType="Button" BasedOn="{StaticResource CapsuleBase}">
-    <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+    <Setter Property="Background" Value="{DynamicResource AccentTintGlass}"/>
     <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
   </Style>
 
-  <!-- Gray: neutral capsule -->
+  <!-- Clear glass -->
   <Style x:Key="GrayButton" TargetType="Button" BasedOn="{StaticResource CapsuleBase}">
-    <Setter Property="Background" Value="{DynamicResource Fill}"/>
+    <Setter Property="Background" Value="{DynamicResource GlassFill}"/>
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
   </Style>
 
   <!-- Destructive -->
   <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource CapsuleBase}">
-    <Setter Property="Background" Value="{DynamicResource Fill}"/>
+    <Setter Property="Background" Value="{DynamicResource GlassFill}"/>
     <Setter Property="Foreground" Value="{DynamicResource Red}"/>
   </Style>
 

@@ -10,11 +10,14 @@
     <ApplicationIcon>Assets\PurpleOS.ico</ApplicationIcon>
     <AssemblyName>PurpleOS</AssemblyName>
     <RootNamespace>PurpleOS</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\PurpleOS.ico" />
     <Resource Include="Assets\logo-1024.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 </Project>

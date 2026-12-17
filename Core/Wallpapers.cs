@@ -55,6 +55,29 @@ public static class Wallpapers
         return g;
     }
 
+    private static readonly Dictionary<string, BitmapSource> Cache = new();
+
+    /// <summary>The wallpaper rendered once as a bitmap: scaling and animating it costs nothing (a DrawingBrush is redrawn every frame).</summary>
+    public static BitmapSource Bitmap(Def d, int w, int h)
+    {
+        string key = $"{d.Name}|{w}|{h}";
+        if (Cache.TryGetValue(key, out var b)) return b;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen()) dc.DrawDrawing(Draw(d, w, h));
+        var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(visual);
+        bmp.Freeze();
+        Cache[key] = bmp;
+        return bmp;
+    }
+
+    public static ImageBrush Brush(Def d, int w, int h)
+    {
+        var b = new ImageBrush(Bitmap(d, w, h)) { Stretch = Stretch.UniformToFill };
+        b.Freeze();
+        return b;
+    }
+
     public static ImageSource Thumbnail(Def d, double w = 320, double h = 200)
     {
         var img = new DrawingImage(Draw(d, w, h));

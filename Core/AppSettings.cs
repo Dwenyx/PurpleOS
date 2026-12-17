@@ -13,6 +13,22 @@ public sealed class AppSettings
     public bool Animations { get; set; } = true;
     public bool WelcomeShown { get; set; }
 
+    // ---- PurpleOS desktop (Dock, menu bar) ----
+    public bool DockEnabled { get; set; }
+    public bool MenuBarEnabled { get; set; }
+    public bool DockMagnify { get; set; } = true;
+    /// <summary>Icon size in the Dock, in pixels (before magnification).</summary>
+    public int DockSize { get; set; } = 52;
+    /// <summary>Apps kept in the Dock (shortcuts or .exe). Null = start from the Windows taskbar pins.</summary>
+    public List<string>? DockApps { get; set; }
+    public bool HideTaskbar { get; set; } = true;
+    /// <summary>Taskbar auto-hide state before PurpleOS changed it (-1 = untouched).</summary>
+    public int TaskbarPrevState { get; set; } = -1;
+    public bool ShellOffered { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ShellActive => DockEnabled || MenuBarEnabled;
+
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PurpleOS", "settings.json");
 
