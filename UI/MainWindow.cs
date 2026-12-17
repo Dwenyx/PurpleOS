@@ -288,7 +288,9 @@ public sealed class MainWindow : Window
         {
             if (_nav.Children[c] is Grid g && g.Tag is int)
             {
-                _nav.Children[c] = NavRow(k);
+                // replacing in place throws in WPF: remove, then insert
+                _nav.Children.RemoveAt(c);
+                _nav.Children.Insert(c, NavRow(k));
                 k++;
             }
         }
