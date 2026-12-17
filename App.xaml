@@ -1,0 +1,6 @@
+<Application x:Class="Aura.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnLastWindowClose">
+  <!-- Palette and styles are injected by Theme.Apply (see UI/Theme.cs). -->
+</Application>
