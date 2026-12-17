@@ -1,21 +1,21 @@
 using Microsoft.Win32;
 
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>
-/// Purple installs itself like Clipr: Purple-Setup.exe carries the app inside, copies it to
-/// %LOCALAPPDATA%\Programs\Purple (no admin rights), creates shortcuts and registers in "Apps &amp; features".
+/// PurpleOS installs itself like Clipr: PurpleOS-Setup.exe carries the app inside, copies it to
+/// %LOCALAPPDATA%\Programs\PurpleOS (no admin rights), creates shortcuts and registers in "Apps &amp; features".
 /// </summary>
 public static class Installer
 {
-    private const string AppKey = @"Software\Purple";
-    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Purple";
+    private const string AppKey = @"Software\PurpleOS";
+    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PurpleOS";
 
     public static string Version =>
         typeof(Installer).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0";
 
     public static string DefaultDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Purple");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "PurpleOS");
 
     public static string? InstalledDir
     {
@@ -39,23 +39,23 @@ public static class Installer
         }
     }
 
-    public static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Purple.lnk");
-    public static string DesktopShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Purple.lnk");
+    public static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "PurpleOS.lnk");
+    public static string DesktopShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PurpleOS.lnk");
 
     public sealed record Options(string Dir, bool DesktopShortcut);
 
     public static string NormalizeDir(string picked) =>
-        string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "Purple", StringComparison.OrdinalIgnoreCase)
+        string.Equals(Path.GetFileName(picked.TrimEnd('\\')), "PurpleOS", StringComparison.OrdinalIgnoreCase)
             ? picked.TrimEnd('\\')
-            : Path.Combine(picked, "Purple");
+            : Path.Combine(picked, "PurpleOS");
 
     public enum Step { Copy, Prepare, Finish }
 
-    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceInfo("Payload.Purple.exe.br") != null;
+    public static bool HasPayload => typeof(Installer).Assembly.GetManifestResourceInfo("Payload.PurpleOS.exe.br") != null;
 
     private static async Task ExtractPayload(string target, Action<double> progress, long expected, CancellationToken ct)
     {
-        await using var res = typeof(Installer).Assembly.GetManifestResourceStream("Payload.Purple.exe.br")
+        await using var res = typeof(Installer).Assembly.GetManifestResourceStream("Payload.PurpleOS.exe.br")
             ?? throw new InvalidDataException("Fichier d'installation incomplet.");
         await using var brotli = new System.IO.Compression.BrotliStream(res, System.IO.Compression.CompressionMode.Decompress);
         await using (var dst = new FileStream(target + ".new", FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
@@ -79,7 +79,7 @@ public static class Installer
         o = o with { Dir = NormalizeDir(o.Dir) };
         await Task.Run(() => CloseRunningInstances(o.Dir), ct);
         Directory.CreateDirectory(o.Dir);
-        string target = Path.Combine(o.Dir, "Purple.exe");
+        string target = Path.Combine(o.Dir, "PurpleOS.exe");
         if (HasPayload)
         {
             await ExtractPayload(target, f => progress.Report((Step.Copy, f, "Installation de l'application…")), 150_000_000, ct);
@@ -95,14 +95,15 @@ public static class Installer
             {
                 await dst.WriteAsync(buf.AsMemory(0, read), ct);
                 done += read;
-                progress.Report((Step.Copy, (double)done / total, "Copie de Purple…"));
+                progress.Report((Step.Copy, (double)done / total, "Copie de PurpleOS…"));
             }
             dst.Close();
             File.Move(target + ".new", target, overwrite: true);
         }
-        progress.Report((Step.Copy, 1, "Purple est copié"));
+        progress.Report((Step.Copy, 1, "PurpleOS est copié"));
+        await Task.Run(RemoveOldPurple, ct);
 
-        // check the tools Purple relies on
+        // check the tools PurpleOS relies on
         progress.Report((Step.Prepare, 0.3, "Vérification de winget…"));
         await Task.Delay(250, ct);
         string detail = Winget.Available ? "Téléchargements prêts" : "winget absent : la Bibliothèque te proposera de l'installer";
@@ -120,9 +121,9 @@ public static class Installer
             using (var k = Registry.CurrentUser.CreateSubKey(AppKey)) k.SetValue("InstallDir", o.Dir);
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
-                k.SetValue("DisplayName", "Purple");
+                k.SetValue("DisplayName", "PurpleOS");
                 k.SetValue("DisplayVersion", Version);
-                k.SetValue("Publisher", "Purple");
+                k.SetValue("Publisher", "PurpleOS");
                 k.SetValue("DisplayIcon", target);
                 k.SetValue("InstallLocation", o.Dir);
                 k.SetValue("UninstallString", $"\"{target}\" --uninstall");
@@ -136,9 +137,30 @@ public static class Installer
         return target;
     }
 
+    /// <summary>The first test builds were called "Purple": remove that install (its Windows backup is kept and migrated).</summary>
+    private static void RemoveOldPurple()
+    {
+        try
+        {
+            string? dir;
+            using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Purple")) dir = k?.GetValue("InstallDir") as string;
+            foreach (var p in Process.GetProcessesByName("Purple")) { try { p.Kill(true); p.WaitForExit(3000); } catch { } }
+            TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Purple.lnk"));
+            TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Purple.lnk"));
+            Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Purple", false);
+            Registry.CurrentUser.DeleteSubKeyTree(@"Software\Purple", false);
+            if (dir != null)
+            {
+                TryDelete(Path.Combine(dir, "Purple.exe"));
+                try { Directory.Delete(dir); } catch { }
+            }
+        }
+        catch (Exception ex) { Log.Write("Old Purple cleanup: " + ex.Message); }
+    }
+
     private static void CloseRunningInstances(string dir)
     {
-        foreach (var p in Process.GetProcessesByName("Purple"))
+        foreach (var p in Process.GetProcessesByName("PurpleOS"))
         {
             try
             {
@@ -183,7 +205,7 @@ public static class Installer
         try { if (File.Exists(path)) File.Delete(path); } catch { }
     }
 
-    /// <summary>Removes Purple. Windows settings are restored first if the user asked for it.</summary>
+    /// <summary>Removes PurpleOS. Windows settings are restored first if the user asked for it.</summary>
     public static void Uninstall(bool restoreWindows)
     {
         if (restoreWindows) { try { Reg.RestoreAll(); } catch (Exception ex) { Log.Write("Restore on uninstall: " + ex.Message); } }
@@ -193,10 +215,10 @@ public static class Installer
         TryDelete(DesktopShortcut);
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(AppKey, false); } catch { }
-        try { Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Purple"), true); } catch { }
+        try { Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PurpleOS"), true); } catch { }
 
         // The running exe cannot delete itself: a hidden cmd finishes the job once we have exited.
-        string exe = Path.Combine(dir, "Purple.exe");
+        string exe = Path.Combine(dir, "PurpleOS.exe");
         Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 > nul & del /f /q \"{exe}\" & rmdir \"{dir}\"")
         {
             CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden,

@@ -1,4 +1,4 @@
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>One-click looks: each preset changes a set of settings at once (all restorable).</summary>
 public static class Presets
@@ -24,6 +24,13 @@ public static class Presets
 
     public static readonly Preset[] All =
     {
+        new("PurpleOS", "La signature : mode sombre, fond Purple, accent violet, barre centrée façon Dock et zéro pub.", "Purple", true, "#BF5AF2", () =>
+        {
+            Try(() => Tweaks.SetDark(true));
+            Try(() => Tweaks.Transparency.Set(true));
+            CleanTaskbar();
+            Try(() => AccentColor.Apply(Theme("#BF5AF2")));
+        }),
         new("iOS Clair", "Lumineux et coloré : barre centrée façon Dock, fond Aube, accent bleu, verre partout.", "Aube", false, "#0A84FF", () =>
         {
             Try(() => Tweaks.SetDark(false));
@@ -31,12 +38,12 @@ public static class Presets
             CleanTaskbar();
             Try(() => AccentColor.Apply(Theme("#0A84FF")));
         }),
-        new("iOS Sombre", "Le mode sombre d'iPhone : noir profond, fond Nuit, accent violet.", "Nuit", true, "#BF5AF2", () =>
+        new("iOS Sombre", "Le mode sombre d'iPhone : noir profond, fond Nuit, accent bleu.", "Nuit", true, "#0A84FF", () =>
         {
             Try(() => Tweaks.SetDark(true));
             Try(() => Tweaks.Transparency.Set(true));
             CleanTaskbar();
-            Try(() => AccentColor.Apply(Theme("#BF5AF2")));
+            Try(() => AccentColor.Apply(Theme("#0A84FF")));
         }),
         new("Minimal", "Rien qui dépasse : barre masquée automatiquement, recherche cachée, fond Graphite.", "Graphite", true, "#8E8E93", () =>
         {

@@ -1,26 +1,26 @@
-# Purple – personnalise ton Windows, façon iPhone
+# PurpleOS – personnalise ton Windows, façon iPhone
 
-Purple transforme l'apparence de Windows en quelques clics, avec une interface inspirée d'iOS
+PurpleOS transforme l'apparence de Windows en quelques clics, avec une interface inspirée d'iOS
 (barre latérale comme les Réglages de l'iPad, interrupteurs verts, effet verre, notifications en « Dynamic Island »).
-Tout ce qu'Purple change est **sauvegardé avant** et **réversible** en un clic.
+Tout ce qu'PurpleOS change est **sauvegardé avant** et **réversible** en un clic.
 
 ## Installation
 
-1. Télécharge **`Purple-Setup.exe`** et lance-le.
+1. Télécharge **`PurpleOS-Setup.exe`** et lance-le.
    Windows peut afficher « Windows a protégé votre ordinateur » (l'app n'est pas encore signée) :
    clique **Informations complémentaires**, puis **Exécuter quand même**.
 2. Le logo s'anime au centre de l'écran, puis l'installateur s'ouvre. Clique **Installer**.
-   Pas besoin des droits administrateur : Purple s'installe dans `%LOCALAPPDATA%\Programs\Purple`.
-3. Clique **Ouvrir Purple**. Tu peux ensuite supprimer `Purple-Setup.exe`.
+   Pas besoin des droits administrateur : PurpleOS s'installe dans `%LOCALAPPDATA%\Programs\PurpleOS`.
+3. Clique **Ouvrir PurpleOS**. Tu peux ensuite supprimer `PurpleOS-Setup.exe`.
 
-Mise à jour : lance une nouvelle version de `Purple-Setup.exe` (ou Réglages de Purple › Rechercher).
-Désinstallation : Paramètres Windows › Applications › Purple (propose de remettre Windows comme avant).
+Mise à jour : lance une nouvelle version de `PurpleOS-Setup.exe` (ou Réglages de PurpleOS › Rechercher).
+Désinstallation : Paramètres Windows › Applications › PurpleOS (propose de remettre Windows comme avant).
 
 ## L'app
 
 - **Accueil** : grande horloge façon écran de verrouillage, et 4 **styles en un clic** :
   iOS Clair, iOS Sombre, Minimal, Performance (mode, couleur, fond d'écran et barre des tâches d'un coup).
-- **Apparence** : mode clair / sombre avec aperçus, 11 couleurs d'accent iOS (Windows ET Purple changent de couleur),
+- **Apparence** : mode clair / sombre avec aperçus, 11 couleurs d'accent iOS (Windows ET PurpleOS changent de couleur),
   transparence, couleur sur la barre des tâches et les barres de titre.
 - **Fond d'écran** : 8 dégradés lumineux (Aube, Lagon, Lavande, Menthe, Corail, Nuit, Aurore, Graphite)
   dessinés à la taille exacte de ton écran, ou ta propre image.
@@ -34,15 +34,15 @@ Désinstallation : Paramètres Windows › Applications › Purple (propose de r
   (Style, Productivité, Essentiels). Bouton **OBTENIR** → anneau de progression → **INSTALLÉ**.
   Les apps viennent de leurs éditeurs officiels via winget, le gestionnaire d'apps intégré à Windows.
   Exemples : TranslucentTB, Windhawk, Lively Wallpaper, Seelen UI, Rainmeter, Flow Launcher (Spotlight), QuickLook, PowerToys…
-- **Réglages de Purple** : thème (Auto / Clair / Sombre), effet verre, animations, **Tout restaurer**, mises à jour, journal.
+- **Réglages de PurpleOS** : thème (Auto / Clair / Sombre), effet verre, animations, **Tout restaurer**, mises à jour, journal.
 
 ## Sécurité
 
-- Purple ne modifie que les réglages de ton compte (registre `HKCU`) : jamais de droits administrateur, rien dans le système.
-- Avant de toucher à un réglage, Purple enregistre sa valeur d'origine dans `%LOCALAPPDATA%\Purple\sauvegarde-windows.json`.
+- PurpleOS ne modifie que les réglages de ton compte (registre `HKCU`) : jamais de droits administrateur, rien dans le système.
+- Avant de toucher à un réglage, PurpleOS enregistre sa valeur d'origine dans `%LOCALAPPDATA%\PurpleOS\sauvegarde-windows.json`.
   **Tout restaurer** remet chaque valeur, le fond d'écran et le mode d'alimentation exactement comme avant.
-- Certains réglages (masquage auto de la barre, menu clic droit) demandent de redémarrer l'Explorateur : Purple te le propose.
-- Journal en cas de souci : `%LOCALAPPDATA%\Purple\log.txt` (Réglages de Purple › Ouvrir le journal).
+- Certains réglages (masquage auto de la barre, menu clic droit) demandent de redémarrer l'Explorateur : PurpleOS te le propose.
+- Journal en cas de souci : `%LOCALAPPDATA%\PurpleOS\log.txt` (Réglages de PurpleOS › Ouvrir le journal).
 
 ## Code source
 
@@ -52,6 +52,6 @@ C# / .NET 8 WPF, même architecture que Clipr (l'app est son propre installateur
   catalogue et téléchargements winget, installateur, mises à jour.
 - `UI/` : thème iOS clair/sombre, styles (interrupteur, boutons capsule), fenêtre principale, pages, installateur, écran de démarrage.
 
-Compiler : `./build.sh` (produit `dist/Purple-Setup.exe`, fonctionne aussi sous Linux avec le SDK .NET 8 de Microsoft).
-Publier une version : change `<Version>` dans `Purple.csproj`, puis pousse un tag `vX.Y.Z` : le workflow GitHub
-compile et publie `Purple-Setup.exe`, et chaque Purple installé propose la mise à jour (dépôt attendu : `Dwenyx/purple`).
+Compiler : `./build.sh` (produit `dist/PurpleOS-Setup.exe`, fonctionne aussi sous Linux avec le SDK .NET 8 de Microsoft).
+Publier une version : change `<Version>` dans `PurpleOS.csproj`, puis pousse un tag `vX.Y.Z` : le workflow GitHub
+compile et publie `PurpleOS-Setup.exe`, et chaque PurpleOS installé propose la mise à jour (dépôt attendu : `Dwenyx/PurpleOS`).

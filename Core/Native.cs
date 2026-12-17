@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>Win32 calls used to make changes show up right away.</summary>
 public static class Native
@@ -98,7 +98,7 @@ public static class Native
 
     public static void EmptyRecycleBin()
     {
-        // SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND (Purple asks itself)
+        // SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND (PurpleOS asks itself)
         SHEmptyRecycleBin(IntPtr.Zero, null, 0x1 | 0x2 | 0x4);
     }
 

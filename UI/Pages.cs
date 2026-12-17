@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Controls.Primitives;
 
-namespace Purple.UI;
+namespace PurpleOS.UI;
 
 /// <summary>Every page of the main window. Pages are rebuilt on each visit, so they always show the real state of Windows.</summary>
 public static partial class Pages
@@ -85,47 +85,8 @@ public static partial class Pages
 
     public static FrameworkElement Home(MainWindow mw)
     {
-        var sp = new StackPanel();
-
-        // ---- lock-screen hero: big clock over a wallpaper ----
-        var def = Wallpapers.All.First(w => w.Name == (Theme.Dark ? "Nuit" : "Aube"));
-        var hero = new Grid { Height = 270 };
-        hero.Children.Add(new Border
-        {
-            CornerRadius = new CornerRadius(30),
-            Background = new DrawingBrush(Wallpapers.Draw(def, 900, 270)) { Stretch = Stretch.UniformToFill },
-            Effect = new DropShadowEffect { BlurRadius = 34, ShadowDepth = 10, Direction = 270, Opacity = Theme.Dark ? 0.5 : 0.18, Color = Colors.Black },
-        });
-        var clock = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var date = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, FontFamily = Ui.Font("DisplayFont"), Opacity = 0.9 };
-        var time = new TextBlock { FontSize = 96, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, FontFamily = Ui.Font("DisplayFont"), Margin = new Thickness(0, -10, 0, 0) };
-        time.Effect = new DropShadowEffect { BlurRadius = 20, ShadowDepth = 0, Opacity = 0.25, Color = Colors.Black };
-        void Tick()
-        {
-            var now = DateTime.Now;
-            date.Text = Fr.TextInfo.ToTitleCase(now.ToString("dddd d MMMM", Fr));
-            time.Text = now.ToString("HH:mm", Fr);
-        }
-        Tick();
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => Tick();
-        hero.Loaded += (_, _) => timer.Start();
-        hero.Unloaded += (_, _) => timer.Stop();
-        clock.Children.Add(date);
-        clock.Children.Add(time);
-        var hello = new TextBlock { Text = "Rends Windows aussi beau que ton iPhone.", Foreground = Brushes.White, FontSize = 14, Opacity = 0.85, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
-        clock.Children.Add(hello);
-        hero.Children.Add(clock);
-        sp.Children.Add(hero);
-        Ui.Enter(hero, 60);
-
+        var sp = PageRoot("Styles", "Applique un look complet d'un coup. Tout reste réversible depuis Réglages.");
         // ---- presets ----
-        var h = Ui.Text("Styles en un clic", 22, "Text", FontWeights.Bold, true);
-        h.Margin = new Thickness(4, 34, 0, 4);
-        sp.Children.Add(h);
-        var hs = Ui.Text("Applique un look complet d'un coup. Tout reste réversible depuis Réglages de Purple.", 14, "SubText");
-        hs.Margin = new Thickness(4, 0, 0, 16);
-        sp.Children.Add(hs);
 
         var grid = new UniformGrid { Columns = 2 };
         int n = 0;
@@ -140,19 +101,10 @@ public static partial class Pages
         sp.Children.Add(grid);
 
         // ---- shortcuts ----
-        var rows = new List<FrameworkElement>
-        {
-            Ui.Row("Bibliothèque d'apps", "Barre transparente, Dock, widgets, Spotlight…", Ui.Chevron(), () => mw.Navigate(7),
-                Ui.Tile(MainWindow.PagesList[7].Glyph, MainWindow.PagesList[7].From, MainWindow.PagesList[7].To, 30)),
-            Ui.Row("Fond d'écran", "8 fonds colorés façon iOS, à la taille de ton écran.", Ui.Chevron(), () => mw.Navigate(2),
-                Ui.Tile(MainWindow.PagesList[2].Glyph, MainWindow.PagesList[2].From, MainWindow.PagesList[2].To, 30)),
-            Ui.Row("Booster les performances", "Alimentation, mode Jeu, nettoyage.", Ui.Chevron(), () => mw.Navigate(5),
-                Ui.Tile(MainWindow.PagesList[5].Glyph, MainWindow.PagesList[5].From, MainWindow.PagesList[5].To, 30)),
-        };
+        var rows = new List<FrameworkElement>();
         if (Reg.HasBackup)
-            rows.Add(Ui.Row("Tout restaurer", $"{Reg.ChangeCount} réglage(s) modifié(s) par Purple.", null, () => RestoreAll(mw), null, "Red"));
-        var g = Ui.Group("RACCOURCIS", null, rows);
-        sp.Children.Add(g);
+            rows.Add(Ui.Row("Tout restaurer", $"{Reg.ChangeCount} réglage(s) modifié(s) par PurpleOS.", null, () => RestoreAll(mw), null, "Red"));
+        if (rows.Count > 0) sp.Children.Add(Ui.Group("SAUVEGARDE", null, rows));
         return sp;
     }
 
@@ -209,7 +161,7 @@ public static partial class Pages
     private static void ApplyPreset(MainWindow mw, Presets.Preset p)
     {
         mw.Confirm($"Appliquer « {p.Name} » ?",
-            "Le mode, la couleur, le fond d'écran et la barre des tâches vont changer. Tu pourras tout annuler dans Réglages de Purple.",
+            "Le mode, la couleur, le fond d'écran et la barre des tâches vont changer. Tu pourras tout annuler dans Réglages de PurpleOS.",
             "Appliquer", () =>
             {
                 bool restart = p.Name == "Minimal";
@@ -221,7 +173,7 @@ public static partial class Pages
                 }, restart ? Restart.Explorer : Restart.None, $"Style « {p.Name} » appliqué");
                 if (p.Name != "Performance")
                 {
-                    // Purple follows the new look too
+                    // PurpleOS follows the new look too
                     mw.Settings.AccentHex = p.AccentHex;
                     mw.Settings.Save();
                 }
@@ -232,7 +184,7 @@ public static partial class Pages
     public static void RestoreAll(MainWindow mw)
     {
         mw.Confirm("Tout restaurer ?",
-            "Windows retrouve exactement les réglages qu'il avait avant Purple : thème, barre des tâches, fond d'écran, alimentation…",
+            "Windows retrouve exactement les réglages qu'il avait avant PurpleOS : thème, barre des tâches, fond d'écran, alimentation…",
             "Restaurer", () =>
             {
                 int errors = Reg.RestoreAll();
@@ -255,7 +207,7 @@ public static partial class Pages
         var modes = new UniformGrid { Columns = 2, Margin = new Thickness(10, 22, 10, 18) };
         modes.Children.Add(ModePreview(mw, false, !dark));
         modes.Children.Add(ModePreview(mw, true, dark));
-        sp.Children.Add(Ui.Group("MODE", "Purple suit ce choix si son propre thème est sur Auto.", new FrameworkElement[] { modes }));
+        sp.Children.Add(Ui.Group("MODE", "PurpleOS suit ce choix si son propre thème est sur Auto.", new FrameworkElement[] { modes }));
 
         // ---- accent colors ----
         var current = AccentColor.Current;
@@ -282,7 +234,7 @@ public static partial class Pages
             });
             wrap.Children.Add(dot);
         }
-        sp.Children.Add(Ui.Group("COULEUR D'ACCENT", "Boutons, sélection, menu Démarrer… et Purple prend la même couleur.", new FrameworkElement[] { wrap }));
+        sp.Children.Add(Ui.Group("COULEUR D'ACCENT", "Boutons, sélection, menu Démarrer… et PurpleOS prend la même couleur.", new FrameworkElement[] { wrap }));
 
         sp.Children.Add(Ui.Group("EFFETS", null, new[]
         {
@@ -297,7 +249,7 @@ public static partial class Pages
     {
         var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Background = Brushes.Transparent };
         var phone = new Grid { Width = 150, Height = 100 };
-        var def = Wallpapers.All.First(w => w.Name == (dark ? "Nuit" : "Aube"));
+        var def = Wallpapers.All.First(w => w.Name == (dark ? "Purple" : "Lilas"));
         phone.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(14),
@@ -463,13 +415,13 @@ public static partial class Pages
     }
 
     // ======================================================================
-    // Réglages de Purple
+    // Réglages de PurpleOS
     // ======================================================================
 
-    public static FrameworkElement PurpleSettings(MainWindow mw)
+    public static FrameworkElement PurpleOSSettings(MainWindow mw)
     {
         var s = mw.Settings;
-        var sp = PageRoot("Réglages de Purple", null);
+        var sp = PageRoot("Réglages", null);
 
         var modes = new[] { "Auto", "Clair", "Sombre" };
         var theme = Ui.Segmented(modes, Math.Max(0, Array.IndexOf(modes, s.Mode)), i =>
@@ -479,27 +431,19 @@ public static partial class Pages
             Theme.Apply(s);
             return true;
         });
-        var glass = Ui.Switch(s.Glass && Native.SupportsBackdrop, (v, _) =>
-        {
-            s.Glass = v;
-            s.Save();
-            ((App)Application.Current).Reopen(mw, 8);
-        });
-        glass.IsEnabled = Native.SupportsBackdrop;
         var anim = Ui.Switch(s.Animations, (v, _) => { s.Animations = v; Ui.AnimationsEnabled = v; s.Save(); });
-        sp.Children.Add(Ui.Group("PURPLE", Native.SupportsBackdrop ? null : "L'effet verre demande Windows 11 (version 22H2 ou plus récente).", new[]
+        sp.Children.Add(Ui.Group("PURPLEOS", null, new[]
         {
             Ui.Row("Thème", "Auto suit le mode de Windows.", theme),
-            Ui.Row("Effet verre", "La fenêtre laisse deviner ton fond d'écran, flouté.", glass),
             Ui.Row("Animations", null, anim),
         }));
 
         int count = Reg.ChangeCount;
         sp.Children.Add(Ui.Group("SAUVEGARDE",
-            "Avant de toucher à un réglage, Purple note sa valeur d'origine. « Tout restaurer » remet Windows exactement comme avant.",
+            "Avant de toucher à un réglage, PurpleOS note sa valeur d'origine. « Tout restaurer » remet Windows exactement comme avant.",
             new[]
             {
-                Ui.Row("Réglages modifiés par Purple", null, Ui.Text(count.ToString(), 15, "SubText")),
+                Ui.Row("Réglages modifiés par PurpleOS", null, Ui.Text(count.ToString(), 15, "SubText")),
                 Ui.Row("Tout restaurer", null, null, count > 0 ? () => RestoreAll(mw) : null, null, count > 0 ? "Red" : "Tertiary"),
             }));
 
@@ -523,8 +467,8 @@ public static partial class Pages
             }),
         };
         if (Installer.IsRunningInstalled)
-            help.Add(Ui.Row("Désinstaller Purple", null, null, () =>
-                mw.Confirm("Désinstaller Purple ?", "Windows retrouve d'abord ses réglages d'origine, puis Purple est supprimé.", "Désinstaller", () =>
+            help.Add(Ui.Row("Désinstaller PurpleOS", null, null, () =>
+                mw.Confirm("Désinstaller PurpleOS ?", "Windows retrouve d'abord ses réglages d'origine, puis PurpleOS est supprimé.", "Désinstaller", () =>
                 {
                     Installer.Uninstall(restoreWindows: true);
                     Application.Current.Shutdown();
@@ -537,8 +481,8 @@ public static partial class Pages
     {
         mw.Toast("Recherche d'une mise à jour…");
         var r = await Updater.CheckAsync();
-        if (r == null) { mw.Toast("Purple est à jour"); return; }
-        mw.Confirm($"Purple {r.Version} est disponible", string.IsNullOrWhiteSpace(r.Notes) ? "Une nouvelle version est prête." : r.Notes, "Mettre à jour", async () =>
+        if (r == null) { mw.Toast("PurpleOS est à jour"); return; }
+        mw.Confirm($"PurpleOS {r.Version} est disponible", string.IsNullOrWhiteSpace(r.Notes) ? "Une nouvelle version est prête." : r.Notes, "Mettre à jour", async () =>
         {
             try
             {

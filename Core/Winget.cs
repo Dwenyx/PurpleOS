@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>Installs and removes apps with winget (App Installer), which ships with Windows 10/11.</summary>
 public static class Winget
@@ -121,7 +121,7 @@ public static class Winget
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // "export" writes full package ids as JSON ("list" truncates long ids in its table)
-        var file = Path.Combine(Path.GetTempPath(), "purple-winget-" + Environment.ProcessId + ".json");
+        var file = Path.Combine(Path.GetTempPath(), "purpleos-winget-" + Environment.ProcessId + ".json");
         try
         {
             await RunAsync($"export -o \"{file}\" --accept-source-agreements --disable-interactivity", null, ct);

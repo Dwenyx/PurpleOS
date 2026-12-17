@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace Purple;
+namespace PurpleOS;
 
 public enum Restart { None, Explorer }
 
@@ -29,7 +29,7 @@ public sealed class Choice : Setting
 
 public sealed record Section(string Header, string? Footer, params Setting[] Items);
 
-/// <summary>All the Windows settings Purple knows. Everything is per-user (HKCU) and can be restored.</summary>
+/// <summary>All the Windows settings PurpleOS knows. Everything is per-user (HKCU) and can be restored.</summary>
 public static class Tweaks
 {
     public const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";

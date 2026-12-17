@@ -1,10 +1,10 @@
-namespace Purple;
+namespace PurpleOS;
 
 internal static class Log
 {
     private static readonly object Gate = new();
     public static string Dir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Purple");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PurpleOS");
     public static string FilePath => Path.Combine(Dir, "log.txt");
 
     public static void Write(string message)

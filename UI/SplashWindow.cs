@@ -4,11 +4,11 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 
-namespace Purple.UI;
+namespace PurpleOS.UI;
 
 /// <summary>
 /// Opening screen: the icon pops in the middle of the screen with a spring (like an app opening on
-/// iPhone), a halo of color breathes behind it, then "Purple" slides out next to it.
+/// iPhone), a halo of color breathes behind it, then "PurpleOS" slides out next to it.
 /// </summary>
 public sealed class SplashWindow : Window
 {
@@ -53,7 +53,7 @@ public sealed class SplashWindow : Window
 
         _word = new TextBlock
         {
-            Text = "Purple", FontSize = 72, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
+            Text = "PurpleOS", FontSize = 72, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
             FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(150, 0, 0, 6), Opacity = 0, RenderTransform = _wordMove,
@@ -84,7 +84,7 @@ public sealed class SplashWindow : Window
         return s;
     }
 
-    /// <summary>Waits until the splash has been visible minimumMs, writes "Purple", runs next() and fades out.</summary>
+    /// <summary>Waits until the splash has been visible minimumMs, writes "PurpleOS", runs next() and fades out.</summary>
     public void Finish(Action? next = null, int minimumMs = 800)
     {
         if (_finishing) return;

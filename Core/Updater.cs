@@ -1,16 +1,16 @@
 using System.Net.Http;
 using System.Text.Json;
 
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>
-/// Checks GitHub Releases for a newer Purple-Setup.exe, downloads it and hands over to it.
+/// Checks GitHub Releases for a newer PurpleOS-Setup.exe, downloads it and hands over to it.
 /// Publishing a new release on the repository updates every installed copy at its next launch.
 /// </summary>
 public static class Updater
 {
-    public const string Repo = "Dwenyx/purple";
-    private const string AssetName = "Purple-Setup.exe";
+    public const string Repo = "Dwenyx/PurpleOS";
+    private const string AssetName = "PurpleOS-Setup.exe";
 
     public sealed record Release(Version Version, string Tag, string Notes, string Url, long Size);
 
@@ -20,7 +20,7 @@ public static class Updater
     private static HttpClient Client()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Purple-Updater/" + Current);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("PurpleOS-Updater/" + Current);
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return http;
     }
@@ -52,9 +52,9 @@ public static class Updater
 
     public static async Task<string> DownloadAsync(Release r, IProgress<double> progress, CancellationToken ct)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "Purple-Update");
+        var dir = Path.Combine(Path.GetTempPath(), "PurpleOS-Update");
         Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, $"Purple-Setup-{r.Version}.exe");
+        var path = Path.Combine(dir, $"PurpleOS-Setup-{r.Version}.exe");
         if (File.Exists(path) && new FileInfo(path).Length == r.Size) { progress.Report(1); return path; }
 
         using var http = Client();
@@ -82,7 +82,7 @@ public static class Updater
         return path;
     }
 
-    /// <summary>Starts the new installer in update mode (it closes this app, installs, then relaunches Purple).</summary>
+    /// <summary>Starts the new installer in update mode (it closes this app, installs, then relaunches PurpleOS).</summary>
     public static void Launch(string setupPath) =>
         Process.Start(new ProcessStartInfo(setupPath, "--update") { UseShellExecute = true });
 }

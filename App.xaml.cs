@@ -1,7 +1,7 @@
 using System.Windows;
-using Purple.UI;
+using PurpleOS.UI;
 
-namespace Purple;
+namespace PurpleOS;
 
 public partial class App : Application
 {
@@ -20,7 +20,7 @@ public partial class App : Application
     private void Fatal(Exception ex)
     {
         Log.Write("Startup failed: " + ex);
-        try { MessageBox.Show("Purple n'a pas pu démarrer.\n\n" + ex.Message + "\n\nDétails dans " + Log.FilePath, "Purple", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+        try { MessageBox.Show("PurpleOS n'a pas pu démarrer.\n\n" + ex.Message + "\n\nDétails dans " + Log.FilePath, "PurpleOS", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
         Shutdown(1);
     }
 
@@ -39,7 +39,7 @@ public partial class App : Application
             return;
         }
 
-        // Purple-Setup.exe, or Purple.exe outside its install folder: show the installer.
+        // PurpleOS-Setup.exe, or PurpleOS.exe outside its install folder: show the installer.
 #if SETUP
         bool installer = true;
 #else
@@ -59,11 +59,11 @@ public partial class App : Application
             return;
         }
 
-        _mutex = new Mutex(true, "Purple.SingleInstance", out bool first);
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Purple.ShowWindow");
+        _mutex = new Mutex(true, "PurpleOS.SingleInstance", out bool first);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "PurpleOS.ShowWindow");
         if (!first)
         {
-            _showSignal.Set(); // ask the running Purple to come to the front
+            _showSignal.Set(); // ask the running PurpleOS to come to the front
             Shutdown();
             return;
         }
@@ -76,9 +76,9 @@ public partial class App : Application
                     if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
                     _window.Activate();
                 });
-        }) { IsBackground = true, Name = "Purple show signal" }.Start();
+        }) { IsBackground = true, Name = "PurpleOS show signal" }.Start();
 
-        // follow Windows' light/dark mode live when Purple's theme is on Auto
+        // follow Windows' light/dark mode live when PurpleOS's theme is on Auto
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
         {
             if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General && _settings.Mode == "Auto")
@@ -89,7 +89,7 @@ public partial class App : Application
         };
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        SplashWindow.Run(() => Open(0));
+        SplashWindow.Run(() => Open(-1));
         _ = CheckUpdateQuietly();
     }
 
@@ -126,6 +126,6 @@ public partial class App : Application
         await Task.Delay(6000);
         var r = await Updater.CheckAsync();
         if (r != null && _window != null)
-            _window.Toast($"Purple {r.Version} est disponible : Réglages de Purple > Rechercher.");
+            _window.Toast($"PurpleOS {r.Version} est disponible : Réglages de PurpleOS > Rechercher.");
     }
 }

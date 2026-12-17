@@ -7,14 +7,14 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <ApplicationIcon>Assets\Purple.ico</ApplicationIcon>
-    <AssemblyName>Purple</AssemblyName>
-    <RootNamespace>Purple</RootNamespace>
+    <ApplicationIcon>Assets\PurpleOS.ico</ApplicationIcon>
+    <AssemblyName>PurpleOS</AssemblyName>
+    <RootNamespace>PurpleOS</RootNamespace>
     <Version>0.1.0</Version>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets\Purple.ico" />
+    <Resource Include="Assets\PurpleOS.ico" />
     <Resource Include="Assets\logo-1024.png" />
   </ItemGroup>
 </Project>

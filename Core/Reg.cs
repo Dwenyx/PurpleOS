@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace Purple;
+namespace PurpleOS;
 
 /// <summary>
-/// Every Windows setting Purple changes goes through here. Before a value is changed for the first time,
+/// Every Windows setting PurpleOS changes goes through here. Before a value is changed for the first time,
 /// its original state is saved, so "Tout restaurer" can put Windows back exactly as it was.
 /// Only the current user's registry (HKCU) is touched: no admin rights needed.
 /// </summary>
@@ -39,6 +39,13 @@ public static class Reg
             if (_backup != null) return _backup;
             try
             {
+                // backup made by the app when it was still called "Purple"
+                var old = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Purple", "sauvegarde-windows.json");
+                if (!File.Exists(FilePath) && File.Exists(old))
+                {
+                    Directory.CreateDirectory(Log.Dir);
+                    File.Copy(old, FilePath);
+                }
                 if (File.Exists(FilePath))
                     _backup = JsonSerializer.Deserialize<Backup>(File.ReadAllText(FilePath), JsonOpts);
             }
@@ -173,7 +180,7 @@ public static class Reg
 
     // ---------------- Restore ----------------
 
-    /// <summary>Puts back every value Purple changed. Returns the number of errors.</summary>
+    /// <summary>Puts back every value PurpleOS changed. Returns the number of errors.</summary>
     public static int RestoreAll()
     {
         int errors = 0;
@@ -185,7 +192,7 @@ public static class Reg
                 {
                     if (e.IsKey)
                     {
-                        // Purple only creates keys; a key that existed before is left alone
+                        // PurpleOS only creates keys; a key that existed before is left alone
                         if (!e.Existed) Registry.CurrentUser.DeleteSubKeyTree(e.Path, false);
                         continue;
                     }

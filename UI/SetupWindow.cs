@@ -10,7 +10,7 @@ using System.Windows.Shapes;
 using Path = System.Windows.Shapes.Path;
 using System.Windows.Shell;
 
-namespace Purple.UI;
+namespace PurpleOS.UI;
 
 /// <summary>Custom installer: welcome → animated progress (copy, download, GPU, shortcuts) → done.</summary>
 public sealed class SetupWindow : Window
@@ -30,7 +30,7 @@ public sealed class SetupWindow : Window
 
     private static readonly (Installer.Step step, string label, double weight)[] Plan =
     {
-        (Installer.Step.Copy, "Installation de Purple", 0.85),
+        (Installer.Step.Copy, "Installation de PurpleOS", 0.85),
         (Installer.Step.Prepare, "Vérification de ton Windows", 0.10),
         (Installer.Step.Finish, "Raccourcis et finitions", 0.05),
     };
@@ -47,14 +47,14 @@ public sealed class SetupWindow : Window
             _desktop = File.Exists(Installer.DesktopShortcut);
         }
         _dir = Installer.InstalledDir ?? Installer.DefaultDir;
-        Title = "Installation de Purple";
+        Title = "Installation de PurpleOS";
         Width = 560; Height = 460;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Ui.Brush("Bg");
         FontFamily = (FontFamily)Application.Current.Resources["UiFont"];
         Foreground = Ui.Brush("Text");
-        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Purple.ico"));
+        Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/PurpleOS.ico"));
         WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 40, GlassFrameThickness = new Thickness(0), ResizeBorderThickness = new Thickness(0), UseAeroCaptionButtons = false });
         SourceInitialized += (_, _) =>
         {
@@ -104,7 +104,7 @@ public sealed class SetupWindow : Window
         var logo = Ui.Logo(76);
         logo.HorizontalAlignment = HorizontalAlignment.Left;
         sp.Children.Add(logo);
-        var h = Ui.Text(_update ? "Mettre Purple à jour" : "Installer Purple", 28, "Text", FontWeights.Bold, true);
+        var h = Ui.Text(_update ? "Mettre PurpleOS à jour" : "Installer PurpleOS", 28, "Text", FontWeights.Bold, true);
         h.Margin = new Thickness(0, 20, 0, 6);
         sp.Children.Add(h);
         sp.Children.Add(Ui.Text("Personnalise ton Windows, façon iPhone. Tout reste réversible.", 14, "SubText"));
@@ -115,7 +115,7 @@ public sealed class SetupWindow : Window
         folderText.TextWrapping = TextWrapping.NoWrap;
         var change = Ui.Button("Changer", "GrayButton", () =>
         {
-            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Où installer Purple ?" };
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Où installer PurpleOS ?" };
             if (dlg.ShowDialog(this) == true)
             {
                 _dir = Installer.NormalizeDir(dlg.FolderName);
@@ -274,7 +274,7 @@ public sealed class SetupWindow : Window
         Ui.Pop(badge, 0.4);
         Ui.Animate(check, Shape.StrokeDashOffsetProperty, 0, 520, Ui.Out, 260, 10);
 
-        var h = Ui.Text(_update ? "Purple est à jour !" : "Purple est installé !", 28, "Text", FontWeights.Bold, true);
+        var h = Ui.Text(_update ? "PurpleOS est à jour !" : "PurpleOS est installé !", 28, "Text", FontWeights.Bold, true);
         h.HorizontalAlignment = HorizontalAlignment.Center;
         h.Margin = new Thickness(0, 26, 0, 8);
         sp.Children.Add(h);
@@ -282,7 +282,7 @@ public sealed class SetupWindow : Window
         tip.TextAlignment = TextAlignment.Center;
         tip.MaxWidth = 380;
         sp.Children.Add(tip);
-        var go = Ui.Button("Ouvrir Purple", "PrimaryButton", Launch);
+        var go = Ui.Button("Ouvrir PurpleOS", "PrimaryButton", Launch);
         go.HorizontalAlignment = HorizontalAlignment.Center;
         go.Margin = new Thickness(0, 28, 0, 0);
         go.MinWidth = 170;

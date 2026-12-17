@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-namespace Purple;
+namespace PurpleOS;
 
-/// <summary>Purple's own preferences (not the Windows settings it changes).</summary>
+/// <summary>PurpleOS's own preferences (not the Windows settings it changes).</summary>
 public sealed class AppSettings
 {
     /// <summary>Auto (follows Windows), Clair or Sombre.</summary>
@@ -14,7 +14,7 @@ public sealed class AppSettings
     public bool WelcomeShown { get; set; }
 
     private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Purple", "settings.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PurpleOS", "settings.json");
 
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 
