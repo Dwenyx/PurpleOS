@@ -97,6 +97,7 @@ public partial class App : Application
         bool quiet = args.Contains("--shell");
         if (quiet && !_settings.ShellActive) quiet = false; // desktop switched off since: open normally
         if (_settings.ShellActive) Shell.Apply();
+        else if (_settings.TaskbarPrevState >= 0) Taskbar.Restore(_settings); // PurpleOS was stopped abruptly while it hid the taskbar
         if (quiet) Log.Write("Started with Windows: PurpleOS desktop only");
         else SplashWindow.Run(() => { Open(-1); OfferDesktop(); });
         _ = CheckUpdateQuietly();
