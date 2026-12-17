@@ -482,6 +482,12 @@ public static partial class Pages
         mw.Toast("Recherche d'une mise à jour…");
         var r = await Updater.CheckAsync();
         if (r == null) { mw.Toast("PurpleOS est à jour"); return; }
+        OfferUpdate(mw, r);
+    }
+
+    /// <summary>"PurpleOS x.y est disponible" with a button that downloads and installs it, like Clipr.</summary>
+    public static void OfferUpdate(MainWindow mw, Updater.Release r)
+    {
         mw.Confirm($"PurpleOS {r.Version} est disponible", string.IsNullOrWhiteSpace(r.Notes) ? "Une nouvelle version est prête." : r.Notes, "Mettre à jour", async () =>
         {
             try
@@ -489,7 +495,7 @@ public static partial class Pages
                 mw.Toast("Téléchargement de la mise à jour…");
                 var path = await Updater.DownloadAsync(r, new Progress<double>(_ => { }), CancellationToken.None);
                 Updater.Launch(path);
-                Application.Current.Shutdown();
+                ((App)Application.Current).Quit();
             }
             catch (Exception ex) { mw.Toast(ex.Message, false); }
         });

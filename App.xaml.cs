@@ -135,9 +135,9 @@ public partial class App : Application
     private void OfferDesktop()
     {
         if (_settings.ShellOffered || _settings.ShellActive) return;
-        Ui.After(1400, () =>
+        Ui.After(3500, () =>
         {
-            if (_window == null) return;
+            if (_window == null || _pendingUpdate != null) return; // the update offer comes first
             _settings.ShellOffered = true;
             _settings.Save();
             _window.Confirm("Essayer le bureau PurpleOS ?",
@@ -166,6 +166,7 @@ public partial class App : Application
         };
         _window.Show();
         _window.Activate();
+        OfferPendingUpdate();
     }
 
     private bool _reopening;
@@ -184,11 +185,25 @@ public partial class App : Application
         _reopening = false;
     }
 
+    private Updater.Release? _pendingUpdate;
+    private bool _updateOffered;
+
+    /// <summary>At launch, a new version on GitHub is offered right away (one click to install), like Clipr.</summary>
     private async Task CheckUpdateQuietly()
     {
-        await Task.Delay(6000);
-        var r = await Updater.CheckAsync();
-        if (r != null && _window != null)
-            _window.Toast($"PurpleOS {r.Version} est disponible : Réglages de PurpleOS > Rechercher.");
+        await Task.Delay(1500);
+        try { _pendingUpdate = await Updater.CheckAsync(); }
+        catch (Exception ex) { Log.Write("Update check: " + ex.Message); }
+        if (_pendingUpdate != null) Log.Write($"Update available: {_pendingUpdate.Version}");
+        OfferPendingUpdate();
+    }
+
+    /// <summary>Shows the update offer once the main window is on screen (after a quiet start, when it is opened).</summary>
+    private void OfferPendingUpdate()
+    {
+        if (_pendingUpdate == null || _updateOffered || _window == null) return;
+        _updateOffered = true;
+        var w = _window;
+        Ui.After(w.IsLoaded ? 200 : 900, () => Pages.OfferUpdate(w, _pendingUpdate));
     }
 }
