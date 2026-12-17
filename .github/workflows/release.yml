@@ -23,4 +23,8 @@ jobs:
         run: |
           VER=$(grep -oP '(?<=<Version>)[^<]+' PurpleOS.csproj)
           NOTES=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" 2>/dev/null || true)
-          gh release create "v$VER" dist/PurpleOS-Setup.exe --title "PurpleOS $VER" --notes "${NOTES:-PurpleOS $VER}"
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            gh release upload "v$VER" dist/PurpleOS-Setup.exe --clobber
+          else
+            gh release create "v$VER" dist/PurpleOS-Setup.exe --title "PurpleOS $VER" --notes "${NOTES:-PurpleOS $VER}"
+          fi
