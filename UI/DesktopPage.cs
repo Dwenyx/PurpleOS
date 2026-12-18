@@ -7,12 +7,12 @@ namespace PurpleOS.UI;
 
 public static partial class Pages
 {
-    /// <summary>"Bureau": the PurpleOS desktop on Windows itself (Dock, menu bar, Control Center).</summary>
+    /// <summary>"Dock": the PurpleOS Dock that replaces the Windows taskbar.</summary>
     public static FrameworkElement Desktop(MainWindow mw)
     {
         var s = mw.Settings;
         var app = (App)Application.Current;
-        var sp = PageRoot("Bureau", "Un Dock et une barre de menus en verre, directement sur Windows. Tout se désactive en un geste et Windows revient comme avant.");
+        var sp = PageRoot("Dock", "Un Dock en verre à la place de la barre des tâches Windows. Il se désactive en un geste et la barre des tâches revient comme avant.");
 
         void Apply()
         {
@@ -21,15 +21,12 @@ public static partial class Pages
         }
 
         var dock = Ui.Switch(s.DockEnabled, (v, _) => { s.DockEnabled = v; Apply(); mw.Refresh(); });
-        var bar = Ui.Switch(s.MenuBarEnabled, (v, _) => { s.MenuBarEnabled = v; Apply(); });
-        sp.Children.Add(Ui.Group("BUREAU PURPLEOS",
-            "La barre de menus donne l'heure, la batterie, le réseau, le son et le Centre de contrôle. PurpleOS démarre avec Windows tant que l'un des deux est activé.",
+        sp.Children.Add(Ui.Group("DOCK PURPLEOS",
+            "PurpleOS démarre avec Windows tant que le Dock est activé.",
             new[]
             {
                 Ui.Row("Dock", "Remplace la barre des tâches, en bas de l'écran.", dock, null,
                     Ui.Tile("M3,16 L21,16 L21,20 L3,20 Z M7,18 L7.1,18 M12,18 L12.1,18 M17,18 L17.1,18", "#FF375F", "#BF5AF2", 30)),
-                Ui.Row("Barre de menus et Centre de contrôle", "En haut de l'écran.", bar, null,
-                    Ui.Tile("M3,4 L21,4 L21,8 L3,8 Z M15,12 L21,12 L21,20 L15,20 Z", "#0A84FF", "#5E5CE6", 30)),
             }));
 
         if (s.DockEnabled)
@@ -44,7 +41,7 @@ public static partial class Pages
                 return true;
             });
             var hide = Ui.Switch(s.HideTaskbar, (v, _) => { s.HideTaskbar = v; Apply(); });
-            sp.Children.Add(Ui.Group("DOCK", null, new[]
+            sp.Children.Add(Ui.Group("RÉGLAGES DU DOCK", null, new[]
             {
                 Ui.Row("Agrandissement", "Les icônes grandissent sous la souris.", magnify),
                 Ui.Row("Taille des icônes", null, size),

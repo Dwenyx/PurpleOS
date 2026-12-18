@@ -27,7 +27,7 @@ public sealed class AppSettings
     public bool ShellOffered { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool ShellActive => DockEnabled || MenuBarEnabled;
+    public bool ShellActive => DockEnabled;
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PurpleOS", "settings.json");

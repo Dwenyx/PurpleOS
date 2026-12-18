@@ -48,6 +48,7 @@ public sealed class DockWindow : Window
     private AppBar? _bar;
     private bool _hover, _rendering, _hidden, _closing;
     private double _base = 52;
+    private int _lastAppCount = -1;
 
     public DockWindow(ShellService svc)
     {
@@ -144,6 +145,8 @@ public sealed class DockWindow : Window
         }
         Add(new Item { Kind = Kind.Separator });
         Add(new Item { Kind = Kind.Trash, Name = "Corbeille" });
+        int apps = _items.Count(i => i.Kind is Kind.App or Kind.Running);
+        if (apps != _lastAppCount) { _lastAppCount = apps; Log.Write($"Dock: {apps} app icons"); }
 
         foreach (var it in _items)
             if (it.Path != null && old.TryGetValue(it.Kind + "|" + it.Path, out var sc)) { it.Scale = sc; Apply(it); }

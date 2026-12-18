@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\PurpleOS.ico</ApplicationIcon>
     <AssemblyName>PurpleOS</AssemblyName>
     <RootNamespace>PurpleOS</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>

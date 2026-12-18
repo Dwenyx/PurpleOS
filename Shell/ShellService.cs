@@ -43,8 +43,8 @@ public sealed class ShellService
     {
         try
         {
-            if (Settings.MenuBarEnabled && MenuBar == null) { MenuBar = new MenuBarWindow(this); MenuBar.Show(); }
-            else if (!Settings.MenuBarEnabled && MenuBar != null) { MenuBar.CloseBar(); MenuBar = null; }
+            // for now PurpleOS only changes the taskbar: the top menu bar stays off
+            if (MenuBar != null) { MenuBar.CloseBar(); MenuBar = null; }
 
             if (Settings.DockEnabled && Dock == null) { Dock = new DockWindow(this); Dock.Show(); }
             else if (!Settings.DockEnabled && Dock != null) { Dock.CloseDock(); Dock = null; }
@@ -186,6 +186,7 @@ public sealed class ShellService
         Running = map;
         if (force || key != _runningKey)
         {
+            if (force) Log.Write($"Open apps seen by the Dock: {map.Count}");
             _runningKey = key;
             RunningChanged?.Invoke();
         }
@@ -238,7 +239,8 @@ public sealed class ShellService
 
     public List<string> DockApps()
     {
-        if (Settings.DockApps == null)
+        // first use, or every saved app is gone: start from the Windows taskbar pins, else from common apps
+        if (Settings.DockApps == null || (Settings.DockApps.Count > 0 && !Settings.DockApps.Any(File.Exists)))
         {
             var list = new List<string>();
             try
@@ -246,11 +248,33 @@ public sealed class ShellService
                 if (Directory.Exists(TaskbarPinsFolder))
                     list.AddRange(Directory.GetFiles(TaskbarPinsFolder, "*.lnk").OrderBy(f => f));
             }
-            catch { }
+            catch (Exception ex) { Log.Write("Taskbar pins: " + ex.Message); }
+            if (list.Count == 0) list.AddRange(DefaultApps());
             Settings.DockApps = list;
             Settings.Save();
+            Log.Write($"Dock apps initialised: {list.Count} ({string.Join(", ", list.Select(Path.GetFileNameWithoutExtension))})");
         }
-        return Settings.DockApps.Where(p => File.Exists(p)).ToList();
+        return Settings.DockApps.Where(File.Exists).ToList();
+    }
+
+    /// <summary>Apps found on most PCs, used when Windows has no taskbar pins to copy.</summary>
+    private static IEnumerable<string> DefaultApps()
+    {
+        string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
+        string user = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+        var candidates = new[]
+        {
+            Path.Combine(win, "explorer.exe"),
+            Path.Combine(common, "Microsoft Edge.lnk"),
+            Path.Combine(common, "Google Chrome.lnk"),
+            Path.Combine(user, "Google Chrome.lnk"),
+            Path.Combine(common, "Firefox.lnk"),
+            Path.Combine(user, "Discord Inc", "Discord.lnk"),
+            Path.Combine(common, "Steam", "Steam.lnk"),
+            Path.Combine(win, "System32", "notepad.exe"),
+        };
+        return candidates.Where(File.Exists);
     }
 
     public void Pin(string path)

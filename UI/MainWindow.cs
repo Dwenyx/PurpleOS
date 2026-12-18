@@ -11,8 +11,8 @@ using System.Windows.Shell;
 namespace PurpleOS.UI;
 
 /// <summary>
-/// PurpleOS works like an iPhone: a home screen (wallpaper, big clock, app icons and a glass Dock).
-/// Clicking an icon opens that "app" full window with a zoom, with a "‹ Accueil" back button.
+/// The PurpleOS window, laid out like Clipr: a slim rail on the left with a floating pill of icons
+/// (the selected one sits in a raised knob that glides), the page on the right.
 /// </summary>
 public sealed class MainWindow : Window
 {
@@ -29,88 +29,97 @@ public sealed class MainWindow : Window
         new("Performances", "M13,2 L5,13.5 L11.5,13.5 L10.5,22 L19,10 L12.5,10 Z", "#30D158", "#1E9E45", Pages.Performance),
         new("Confidentialité", "M12,3 L19,6 L19,11.5 C19,16 16,19.5 12,21 C8,19.5 5,16 5,11.5 L5,6 Z M9,12 L11,14 L15,10", "#FF9F0A", "#FF6A00", Pages.Privacy),
         new("Store", "M12,4 L12,15 M7.5,10.5 L12,15 L16.5,10.5 M5,19 L19,19", "#2997FF", "#0058D6", Pages.Library),
-        new("Réglages", "M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 Z M12,2.5 L12,5 M12,19 L12,21.5 M2.5,12 L5,12 M19,12 L21.5,12 M5.3,5.3 L7,7 M17,17 L18.7,18.7 M5.3,18.7 L7,17 M17,7 L18.7,5.3", "#8E8E93", "#3A3A3C", Pages.PurpleOSSettings),
-        new("Bureau", "M3,4 L21,4 L21,15 L3,15 Z M7,19 L17,19 M7.5,12 L8.5,12 M11.5,12 L12.5,12 M15.5,12 L16.5,12", "#FF375F", "#BF5AF2", Pages.Desktop),
+        new("Réglages", "M4,7 L9,7 M13,7 L20,7 M4,17 L13,17 M17,17 L20,17 M11,4.5 A2.5,2.5 0 1 1 10.99,4.5 Z M15,14.5 A2.5,2.5 0 1 1 14.99,14.5 Z", "#8E8E93", "#3A3A3C", Pages.PurpleOSSettings),
+        new("Dock", "M3,15 L21,15 A2,2 0 0 1 21,20 L3,20 A2,2 0 0 1 3,15 Z M7,17.5 L7.1,17.5 M12,17.5 L12.1,17.5 M17,17.5 L17.1,17.5 M8,4 L16,4 L16,11 L8,11 Z", "#FF375F", "#BF5AF2", Pages.Desktop),
     };
 
-    /// <summary>The "Bureau" app: Dock, menu bar and Control Center settings.</summary>
+    /// <summary>The PurpleOS Dock settings (it replaces the Windows taskbar).</summary>
     public const int DesktopPage = 9;
 
-    private static readonly int[] HomeApps = { 9, 1, 3, 4, 5, 6 };
-    private static readonly int[] DockApps = { 0, 2, 7, 8 };
-    private static readonly CultureInfo Fr = new("fr-FR");
+    /// <summary>Order of the icons in the rail (Réglages sits last, like in Clipr).</summary>
+    private static readonly int[] RailOrder = { 0, 9, 3, 1, 2, 4, 5, 6, 7, 8 };
+    private const double ItemSize = 44, ItemStep = 50;
 
     public AppSettings Settings { get; }
     private readonly Grid _root = new();
-    private readonly Grid _home = new();
-    private readonly Grid _app = new() { Visibility = Visibility.Collapsed };
+    private readonly Grid _rail = new();
+    private readonly Grid _content = new() { ClipToBounds = true };
     private readonly ContentControl _pageHost = new() { Focusable = false };
     private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
     private readonly Grid _overlay = new();
-    private readonly StackPanel _captions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 8, 10, 0) };
-    private readonly ScaleTransform _appScale = new(1, 1);
-    private readonly ScaleTransform _homeScale = new(1, 1);
-    private readonly System.Windows.Threading.DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly StackPanel _captions = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+    private readonly TranslateTransform _knobMove = new();
+    private readonly TranslateTransform _labelMove = new(-10, 0);
+    private readonly Border _label = new() { Height = 30, CornerRadius = new CornerRadius(9), Padding = new Thickness(11, 0, 11, 0), Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+    private readonly TextBlock _labelText = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    private readonly List<(int page, Grid item, System.Windows.Shapes.Path icon)> _navItems = new();
     private Border? _restartBanner;
-    private int _current = -1; // -1 = home screen
-    private Point _openFrom = new(0.5, 0.5);
+    private int _current = -1;
 
     public MainWindow(AppSettings settings, int startPage = -1)
     {
         Settings = settings;
         Title = "PurpleOS";
-        Width = 1100; Height = 760; MinWidth = 900; MinHeight = 620;
+        Width = 1040; Height = 700; MinWidth = 860; MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = Ui.Font("UiFont");
         UseLayoutRounding = true;
-        Background = Brushes.Black;
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/PurpleOS.ico"));
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
-            CaptionHeight = 40, ResizeBorderThickness = new Thickness(6), CornerRadius = new CornerRadius(0),
+            CaptionHeight = 44, ResizeBorderThickness = new Thickness(6), CornerRadius = new CornerRadius(0),
             GlassFrameThickness = new Thickness(0), UseAeroCaptionButtons = false,
         });
-        Theme.GlassActive = true; // cards are frosted glass over the blurred wallpaper
+        Theme.GlassActive = false; // plain cards on the window background, like Clipr
         Content = _root;
-        _root.Children.Add(_home);
-        _root.Children.Add(_app);
+        _root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+        _root.ColumnDefinitions.Add(new ColumnDefinition());
+        _root.Children.Add(_rail);
+        Grid.SetColumn(_content, 1);
+        _root.Children.Add(_content);
+        _label.Child = _labelText;
+        _label.RenderTransform = _labelMove;
+        Grid.SetColumn(_label, 1);
+        _root.Children.Add(_label);
+        Grid.SetColumnSpan(_fade, 2);
         _root.Children.Add(_fade);
-        _root.Children.Add(_captions);
+        Grid.SetColumnSpan(_overlay, 2);
         _root.Children.Add(_overlay);
-        _home.RenderTransformOrigin = new Point(0.5, 0.5);
-        _home.RenderTransform = _homeScale;
-        _app.RenderTransform = _appScale;
 
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
-            Native.SetDarkFrame(h, true);
+            Native.SetDarkFrame(h, Theme.Dark);
             Native.SetRoundCorners(h);
         };
         StateChanged += (_, _) => _root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
         Theme.Changed += OnThemeChanged;
-        _clock.Tick += (_, _) => UpdateClock();
-        Closed += (_, _) => { Theme.Changed -= OnThemeChanged; _clock.Stop(); };
+        Closed += (_, _) => Theme.Changed -= OnThemeChanged;
         PreviewKeyDown += (_, e) =>
         {
-            if ((e.Key == Key.Escape || (e.Key == Key.Back && Keyboard.FocusedElement is not TextBox)) && _current >= 0) { GoHome(); e.Handled = true; }
+            if (Keyboard.FocusedElement is TextBox) return;
+            int pos = Array.IndexOf(RailOrder, _current);
+            if (e.Key == Key.Down && pos < RailOrder.Length - 1) { Navigate(RailOrder[pos + 1]); e.Handled = true; }
+            else if (e.Key == Key.Up && pos > 0) { Navigate(RailOrder[pos - 1]); e.Handled = true; }
         };
-        MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.XButton1 && _current >= 0) GoHome(); };
 
-        BuildHome();
-        BuildApp();
-        BuildCaptions();
-        _clock.Start();
+        BuildAll();
+        _root.Opacity = 0;
         Loaded += (_, _) =>
         {
-            if (startPage >= 0) Navigate(startPage, animate: false);
-            else AnimateHomeIn();
+            Ui.Animate(_root, OpacityProperty, 1, 300, Ui.Out, 0, 0);
+            Navigate(startPage >= 0 ? startPage : 0, animate: false);
         };
     }
 
     private void OnThemeChanged()
     {
-        try { CrossFade(Rebuild); }
+        try
+        {
+            CrossFade(Rebuild);
+            var h = new WindowInteropHelper(this).Handle;
+            if (h != IntPtr.Zero) Native.SetDarkFrame(h, Theme.Dark);
+        }
         catch (Exception ex) { Log.Write("Theme change: " + ex); }
     }
 
@@ -144,267 +153,183 @@ public sealed class MainWindow : Window
 
     private readonly Grid _fade = new() { IsHitTestVisible = false };
 
-    /// <summary>Animated parts are drawn once as a bitmap while they move (much smoother), then go back to live.</summary>
-    private static void Cache(UIElement el, bool on)
-    {
-        if (on) el.CacheMode = new BitmapCache { EnableClearType = false, RenderAtScale = 1, SnapsToDevicePixels = false };
-        else el.CacheMode = null;
-    }
-
     public void Refresh() => CrossFade(Rebuild);
 
     /// <summary>Rebuilds everything with the current palette, staying where the user is.</summary>
     public void Rebuild()
     {
         double offset = _scroll.VerticalOffset;
-        BuildHome();
-        BuildApp();
-        BuildCaptions();
+        BuildAll();
         if (_current >= 0)
         {
             ShowPage(_current);
+            PlaceKnob(false);
             _scroll.ScrollToVerticalOffset(offset);
         }
     }
 
+    private void BuildAll()
+    {
+        Background = Ui.Brush("Bg");
+        BuildRail();
+        BuildContent();
+        _label.Background = Ui.Brush("Elevated");
+        _labelText.Foreground = Ui.Brush("Text");
+        _label.Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 3, Opacity = Theme.Dark ? 0.4 : 0.15, Color = Colors.Black };
+    }
+
     // ======================================================================
-    // Home screen
+    // Rail (Clipr's menu)
     // ======================================================================
 
-    private TextBlock? _statusTime, _bigTime, _bigDate;
-
-    private void BuildHome()
+    private void BuildRail()
     {
-        _home.Children.Clear();
-        _home.RowDefinitions.Clear();
+        _rail.Children.Clear();
+        _rail.RowDefinitions.Clear();
+        _navItems.Clear();
+        _rail.Margin = new Thickness(0, 0, 0, 18);
+        _rail.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _rail.RowDefinitions.Add(new RowDefinition());
 
-        // wallpaper
-        var def = Wallpapers.All.First(w => w.Name == (Theme.Dark ? "Purple" : "Lilas"));
-        _home.Children.Add(new Border { Background = Wallpapers.Brush(def, 1600, 1000) });
+        var logo = Ui.Logo(30);
+        logo.HorizontalAlignment = HorizontalAlignment.Center;
+        logo.Margin = new Thickness(0, 20, 0, 22);
+        logo.ToolTip = "PurpleOS " + Installer.Version;
+        _rail.Children.Add(logo);
 
-        var layout = new Grid();
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status bar
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // clock
-        layout.RowDefinitions.Add(new RowDefinition());                            // icons
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // page dots
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // dock
-        _home.Children.Add(layout);
-
-        // ---- status bar: time on the left, like iOS ----
-        var status = new DockPanel { Height = 40, Margin = new Thickness(26, 4, 150, 0) };
-        _statusTime = WhiteText("", 14.5, FontWeights.SemiBold);
-        _statusTime.VerticalAlignment = VerticalAlignment.Center;
-        status.Children.Add(_statusTime);
-        layout.Children.Add(status);
-
-        // ---- big lock-screen style clock ----
-        var clock = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10), IsHitTestVisible = false };
-        _bigDate = WhiteText("", 19, FontWeights.SemiBold);
-        _bigDate.HorizontalAlignment = HorizontalAlignment.Center;
-        _bigDate.Opacity = 0.9;
-        _bigTime = WhiteText("", 104, FontWeights.Bold);
-        _bigTime.HorizontalAlignment = HorizontalAlignment.Center;
-        _bigTime.Margin = new Thickness(0, -14, 0, 0);
-        clock.Children.Add(_bigDate);
-        clock.Children.Add(_bigTime);
-        Grid.SetRow(clock, 1);
-        layout.Children.Add(clock);
-        UpdateClock();
-
-        // ---- widgets + icons ----
-        var middle = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        row.Children.Add(StatusWidget());
-        var icons = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        foreach (var i in HomeApps) icons.Children.Add(AppIcon(i, true));
-        // fill the last slot with a "Sauvegarde" shortcut look-alike: the Styles app again is in the Dock, so use Restore info
-        row.Children.Add(icons);
-        middle.Children.Add(row);
-        Grid.SetRow(middle, 2);
-        layout.Children.Add(middle);
-
-        // ---- page dots ----
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
-        dots.Children.Add(new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = Brushes.White, Margin = new Thickness(4, 0, 4, 0) });
-        dots.Children.Add(new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = new SolidColorBrush(Color.FromArgb(0x70, 255, 255, 255)), Margin = new Thickness(4, 0, 4, 0) });
-        Grid.SetRow(dots, 3);
-        layout.Children.Add(dots);
-
-        // ---- the Dock: frosted glass, 4 apps ----
-        var dockIcons = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var i in DockApps) dockIcons.Children.Add(AppIcon(i, false));
-        var dock = new Border
+        // the raised knob under the selected icon
+        var knob = new Grid { Width = ItemSize, Height = ItemSize, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false, RenderTransform = _knobMove };
+        knob.Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 3, Opacity = Theme.Dark ? 0.55 : 0.18, Color = Colors.Black };
+        knob.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Ui.Brush("Elevated") });
+        knob.Children.Add(new System.Windows.Shapes.Ellipse
         {
-            CornerRadius = new CornerRadius(34), Padding = new Thickness(14, 12, 14, 12),
-            Background = new SolidColorBrush(Theme.Dark ? Color.FromArgb(0x55, 0x2A, 0x1A, 0x40) : Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)),
-            BorderBrush = new LinearGradientBrush(Color.FromArgb(0x80, 255, 255, 255), Color.FromArgb(0x18, 255, 255, 255), 90),
-            BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 22),
-            Child = dockIcons,
-            Effect = new DropShadowEffect { BlurRadius = 30, ShadowDepth = 8, Direction = 270, Opacity = 0.25, Color = Colors.Black },
-        };
-        Grid.SetRow(dock, 4);
-        layout.Children.Add(dock);
-    }
+            Fill = new LinearGradientBrush(Color.FromArgb(Theme.Dark ? (byte)0x2E : (byte)0x00, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90),
+            Stroke = new LinearGradientBrush(Color.FromArgb(Theme.Dark ? (byte)0x40 : (byte)0x18, Theme.Dark ? (byte)255 : (byte)0, Theme.Dark ? (byte)255 : (byte)0, Theme.Dark ? (byte)255 : (byte)0), Color.FromArgb(0x08, 255, 255, 255), 90),
+            StrokeThickness = 1,
+        });
+        // a small accent dot inside the knob
+        var list = new StackPanel();
+        var layers = new Grid();
+        layers.Children.Add(knob);
+        layers.Children.Add(list);
 
-    private static TextBlock WhiteText(string text, double size, FontWeight weight) => new()
-    {
-        Text = text, FontSize = size, FontWeight = weight, Foreground = Brushes.White,
-        FontFamily = Ui.Font(size > 16 ? "DisplayFont" : "UiFont"),
-        Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.25, Color = Colors.Black },
-    };
-
-    private void UpdateClock()
-    {
-        var now = DateTime.Now;
-        if (_statusTime != null) _statusTime.Text = now.ToString("HH:mm", Fr);
-        if (_bigTime != null) _bigTime.Text = now.ToString("HH:mm", Fr);
-        if (_bigDate != null) _bigDate.Text = Fr.TextInfo.ToTitleCase(now.ToString("dddd d MMMM", Fr));
-    }
-
-    /// <summary>A medium iOS widget: what PurpleOS changed, and the current style.</summary>
-    private FrameworkElement StatusWidget()
-    {
-        var sp = new StackPanel { Margin = new Thickness(18, 16, 18, 16) };
-        var head = new StackPanel { Orientation = Orientation.Horizontal };
-        var logo = Ui.Logo(26);
-        head.Children.Add(logo);
-        var name = WhiteText("PurpleOS", 15, FontWeights.SemiBold);
-        name.Effect = null;
-        name.VerticalAlignment = VerticalAlignment.Center;
-        name.Margin = new Thickness(9, 0, 0, 0);
-        head.Children.Add(name);
-        sp.Children.Add(head);
-        int count = Reg.ChangeCount;
-        var big = WhiteText(count.ToString(), 44, FontWeights.Bold);
-        big.Effect = null;
-        big.Margin = new Thickness(0, 6, 0, -4);
-        sp.Children.Add(big);
-        var line = WhiteText(count == 1 ? "réglage personnalisé" : "réglages personnalisés", 13, FontWeights.Normal);
-        line.Effect = null;
-        line.Opacity = 0.85;
-        sp.Children.Add(line);
-        var hint = WhiteText(count == 0 ? "Ouvre Styles pour commencer." : "Tout est réversible dans Réglages.", 12, FontWeights.Normal);
-        hint.Effect = null;
-        hint.Opacity = 0.65;
-        hint.Margin = new Thickness(0, 8, 0, 0);
-        hint.TextWrapping = TextWrapping.Wrap;
-        sp.Children.Add(hint);
-        var w = new Border
+        foreach (int page in RailOrder)
         {
-            Width = 190, Height = 190, CornerRadius = new CornerRadius(24), Child = sp,
-            Background = new SolidColorBrush(Theme.Dark ? Color.FromArgb(0x50, 0x1C, 0x10, 0x30) : Color.FromArgb(0x45, 0x40, 0x20, 0x70)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), BorderThickness = new Thickness(1),
-            Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.2, Color = Colors.Black },
-            VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 0, 0),
-        };
-        Ui.Pressable(w, () => Navigate(0, from: w));
-        return w;
-    }
-
-    /// <summary>An iOS app icon: rounded gradient tile, white glyph, name under it (not in the Dock).</summary>
-    private FrameworkElement AppIcon(int index, bool withLabel)
-    {
-        var p = PagesList[index];
-        var sp = new StackPanel { Width = withLabel ? 100 : 86, Margin = new Thickness(withLabel ? 2 : 4, withLabel ? 4 : 0, withLabel ? 2 : 4, withLabel ? 10 : 0), Background = Brushes.Transparent };
-        var tile = Ui.Tile(p.Glyph, p.From, p.To, 66);
-        tile.HorizontalAlignment = HorizontalAlignment.Center;
-        tile.Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 4, Direction = 270, Opacity = 0.25, Color = Colors.Black };
-        sp.Children.Add(tile);
-        if (withLabel)
-        {
-            var label = WhiteText(p.Name, 12.5, FontWeights.Medium);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.TextTrimming = TextTrimming.CharacterEllipsis;
-            label.Margin = new Thickness(0, 7, 0, 0);
-            sp.Children.Add(label);
+            var p = PagesList[page];
+            var icon = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(p.Glyph), Width = 19, Height = 19, Stretch = Stretch.Uniform,
+                Stroke = Ui.Brush("SubText"), StrokeThickness = 1.8, StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1),
+            };
+            var item = new Grid { Width = ItemSize, Height = ItemSize, Margin = new Thickness(0, 0, 0, ItemStep - ItemSize), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            item.Children.Add(icon);
+            int k = page;
+            item.MouseEnter += (_, _) =>
+            {
+                var st = (ScaleTransform)icon.RenderTransform;
+                Ui.Animate(st, ScaleTransform.ScaleXProperty, 1.12, 200, new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut });
+                Ui.Animate(st, ScaleTransform.ScaleYProperty, 1.12, 200, new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut });
+                icon.Stroke = Ui.Brush("Text");
+                ShowLabel(item, p.Name);
+            };
+            item.MouseLeave += (_, _) =>
+            {
+                var st = (ScaleTransform)icon.RenderTransform;
+                Ui.Animate(st, ScaleTransform.ScaleXProperty, 1, 250);
+                Ui.Animate(st, ScaleTransform.ScaleYProperty, 1, 250);
+                if (k != _current) icon.Stroke = Ui.Brush("SubText");
+                HideLabel();
+            };
+            item.MouseLeftButtonUp += (_, _) => Navigate(k);
+            WindowChrome.SetIsHitTestVisibleInChrome(item, true);
+            list.Children.Add(item);
+            _navItems.Add((page, item, icon));
         }
-        sp.ToolTip = withLabel ? null : p.Name;
-        Ui.Pressable(tile, () => Navigate(index, from: tile));
-        return sp;
+        if (list.Children.Count > 0) ((FrameworkElement)list.Children[^1]).Margin = new Thickness(0);
+
+        var pill = new Border
+        {
+            Width = ItemSize + 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+            CornerRadius = new CornerRadius((ItemSize + 14) / 2), Padding = new Thickness(7, 7, 7, 7),
+            Background = Ui.Brush("Card"),
+            BorderBrush = new SolidColorBrush(Theme.Dark ? Color.FromArgb(0x1C, 255, 255, 255) : Color.FromArgb(0x14, 0, 0, 0)), BorderThickness = new Thickness(1),
+            Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 4, Opacity = Theme.Dark ? 0.35 : 0.1, Color = Colors.Black },
+            Child = layers,
+        };
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Content = pill, Focusable = false };
+        Grid.SetRow(scroll, 1);
+        _rail.Children.Add(scroll);
     }
 
-    private void AnimateHomeIn()
+    private void PlaceKnob(bool animate)
     {
-        _homeScale.ScaleX = _homeScale.ScaleY = 1;
-        Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1, 520, Ui.Out, 0, 1.08);
-        Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1, 520, Ui.Out, 0, 1.08);
-        Ui.Animate(_home, OpacityProperty, 1, 300, Ui.Out, 0, 0);
+        int pos = Array.IndexOf(RailOrder, _current);
+        if (pos < 0) return;
+        double y = pos * ItemStep;
+        if (animate) Ui.Animate(_knobMove, TranslateTransform.YProperty, y, 380, new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 });
+        else { _knobMove.BeginAnimation(TranslateTransform.YProperty, null); _knobMove.Y = y; }
+        foreach (var (page, _, icon) in _navItems)
+            icon.Stroke = Ui.Brush(page == _current ? "Text" : "SubText");
+    }
+
+    /// <summary>The page name slides out of the rail on hover, like in Clipr.</summary>
+    private void ShowLabel(FrameworkElement item, string name)
+    {
+        _labelText.Text = name;
+        try
+        {
+            var center = item.TranslatePoint(new Point(0, item.ActualHeight / 2), _root);
+            _label.Margin = new Thickness(-4, Math.Round(center.Y - 15), 0, 0);
+        }
+        catch { return; }
+        Ui.Animate(_label, OpacityProperty, 1, 160, Ui.Out);
+        Ui.Animate(_labelMove, TranslateTransform.XProperty, 0, 300, Ui.Back);
+    }
+
+    private void HideLabel()
+    {
+        Ui.Animate(_label, OpacityProperty, 0, 140, Ui.Out);
+        Ui.Animate(_labelMove, TranslateTransform.XProperty, -10, 200, Ui.Out);
     }
 
     // ======================================================================
-    // App view (a page, full window)
+    // Content
     // ======================================================================
 
-    private void BuildApp()
+    private void BuildContent()
     {
-        _app.Children.Clear();
-        _app.RowDefinitions.Clear();
-        // frosted background: the wallpaper rendered tiny and stretched is naturally blurred (and costs nothing)
-        var def = Wallpapers.All.First(w => w.Name == (Theme.Dark ? "Purple" : "Lilas"));
-        var blur = new Image { Source = Wallpapers.Bitmap(def, 96, 60), Stretch = Stretch.UniformToFill };
-        RenderOptions.SetBitmapScalingMode(blur, BitmapScalingMode.Linear);
-        Grid.SetRowSpan(blur, 2);
-        _app.Children.Add(blur);
-        var veil = new Border { Background = Ui.Brush("Bg"), Opacity = Theme.Dark ? 0.72 : 0.62 };
-        Grid.SetRowSpan(veil, 2);
-        _app.Children.Add(veil);
-        _app.Background = Ui.Brush("Bg");
-        _app.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
-        _app.RowDefinitions.Add(new RowDefinition());
-
-        // navigation bar: "‹ Accueil" in the accent color
-        var back = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 6, 0, 0) };
-        back.Children.Add(Ui.Icon("M15,4 L7,12 L15,20", 18, Ui.Brush("Accent"), 2.6));
-        var bt = Ui.Text("Accueil", 16, "Accent");
-        bt.Margin = new Thickness(4, 0, 0, 1);
-        bt.VerticalAlignment = VerticalAlignment.Center;
-        back.Children.Add(bt);
-        back.MouseLeftButtonUp += (_, _) => GoHome();
-        back.MouseEnter += (_, _) => back.Opacity = 0.6;
-        back.MouseLeave += (_, _) => back.Opacity = 1;
-        WindowChrome.SetIsHitTestVisibleInChrome(back, true);
-        back.HorizontalAlignment = HorizontalAlignment.Left;
-        _app.Children.Add(back);
-
+        _content.Children.Clear();
+        // soft accent glow, follows the chosen color (like Clipr)
+        var a = Theme.Accent;
+        _content.Children.Add(new System.Windows.Shapes.Ellipse
+        {
+            Width = 760, Height = 560, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, -300, -300, 0), IsHitTestVisible = false,
+            Fill = new RadialGradientBrush(Color.FromArgb(Theme.Dark ? (byte)0x30 : (byte)0x22, a.R, a.G, a.B), Color.FromArgb(0, a.R, a.G, a.B)),
+        });
         if (_scroll.Parent is Panel old) old.Children.Remove(_scroll);
         _scroll.Content = null;
         _pageHost.Content = null;
         _pageHost.MaxWidth = 820;
-        _pageHost.Margin = new Thickness(36, 6, 36, 60);
+        _pageHost.HorizontalAlignment = HorizontalAlignment.Left;
+        _pageHost.Margin = new Thickness(20, 48, 36, 40);
         _scroll.Content = _pageHost;
-        Grid.SetRow(_scroll, 1);
-        _app.Children.Add(_scroll);
+        _content.Children.Add(_scroll);
 
-        // home indicator
-        var bar = new Border
-        {
-            Width = 140, Height = 5, CornerRadius = new CornerRadius(2.5), Background = Ui.Brush("Text"), Opacity = 0.35,
-            VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8),
-            Cursor = Cursors.Hand, ToolTip = "Retour à l'accueil (Échap)",
-        };
-        var hit = new Border { Height = 22, Width = 220, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Cursor = Cursors.Hand };
-        hit.MouseLeftButtonUp += (_, _) => GoHome();
-        hit.MouseEnter += (_, _) => Ui.Animate(bar, OpacityProperty, 0.7, 150);
-        hit.MouseLeave += (_, _) => Ui.Animate(bar, OpacityProperty, 0.35, 200);
-        Grid.SetRow(bar, 1); Grid.SetRow(hit, 1);
-        _app.Children.Add(bar);
-        _app.Children.Add(hit);
-    }
-
-    private void BuildCaptions()
-    {
         _captions.Children.Clear();
         _captions.Children.Add(Caption("M5,12 L19,12", () => WindowState = WindowState.Minimized));
         _captions.Children.Add(Caption("M6,6 L18,6 L18,18 L6,18 Z", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
         _captions.Children.Add(Caption("M6,6 L18,18 M18,6 L6,18", Close));
+        if (_captions.Parent is Panel p) p.Children.Remove(_captions);
+        _content.Children.Add(_captions);
     }
 
     private Button Caption(string glyph, Action click)
     {
-        var b = new Button { Style = Ui.Style("CaptionButton") };
-        bool onApp = _current >= 0;
-        b.Foreground = onApp ? Ui.Brush("SubText") : new SolidColorBrush(Color.FromArgb(0xCC, 255, 255, 255));
+        var b = new Button { Style = Ui.Style("CaptionButton"), Foreground = Ui.Brush("SubText") };
         var icon = Ui.Icon(glyph, 11, null, 1.6);
         icon.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { Source = b });
         b.Content = icon;
@@ -425,83 +350,26 @@ public sealed class MainWindow : Window
         _pageHost.Content = page;
     }
 
-    /// <summary>Opens an app (page). from = the icon it zooms out of.</summary>
+    private static readonly IEasingFunction PageEase = new QuinticEase { EasingMode = EasingMode.EaseOut };
+
+    /// <summary>Shows a page: the knob glides to its icon, the page fades in from slightly below.</summary>
     public void Navigate(int index, bool animate = true, FrameworkElement? from = null)
     {
-        if (index < 0) { GoHome(); return; }
-        bool wasHome = _current < 0;
+        if (index < 0 || index >= PagesList.Length) index = 0;
+        if (index == _current && _pageHost.Content != null) return;
         _current = index;
-        BuildCaptions();
+        PlaceKnob(animate);
         ShowPage(index);
         _scroll.ScrollToTop();
-        _app.Visibility = Visibility.Visible;
-
-        if (!animate || !Ui.AnimationsEnabled)
-        {
-            _app.Opacity = 1;
-            _appScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            _appScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            _appScale.ScaleX = _appScale.ScaleY = 1;
-            _home.Visibility = Visibility.Collapsed;
-            return;
-        }
-        if (wasHome)
-        {
-            // zoom out of the icon, like an app opening on iPhone
-            _openFrom = new Point(0.5, 0.5);
-            if (from != null && from.IsLoaded)
-            {
-                try
-                {
-                    var c = from.TranslatePoint(new Point(from.ActualWidth / 2, from.ActualHeight / 2), _root);
-                    _openFrom = new Point(Math.Clamp(c.X / Math.Max(1, _root.ActualWidth), 0, 1), Math.Clamp(c.Y / Math.Max(1, _root.ActualHeight), 0, 1));
-                }
-                catch { }
-            }
-            _app.RenderTransformOrigin = _openFrom;
-            var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
-            Cache(_app, true); Cache(_home, true);
-            Ui.Animate(_appScale, ScaleTransform.ScaleXProperty, 1, 460, ease, 0, 0.12);
-            Ui.Animate(_appScale, ScaleTransform.ScaleYProperty, 1, 460, ease, 0, 0.12, () => Cache(_app, false));
-            Ui.Animate(_app, OpacityProperty, 1, 200, Ui.Out, 0, 0);
-            Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1.06, 460, ease);
-            Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1.06, 460, ease, 0, null, () =>
-            {
-                Cache(_home, false);
-                if (_current >= 0) _home.Visibility = Visibility.Collapsed;
-            });
-        }
-        else Ui.Enter(_pageHost, 0, 14, 360);
+        if (!animate || !Ui.AnimationsEnabled) { _pageHost.Opacity = 1; return; }
+        var move = new TranslateTransform(0, 14);
+        _pageHost.RenderTransform = move;
+        Ui.Animate(_pageHost, OpacityProperty, 1, 240, Ui.Out, 0, 0);
+        Ui.Animate(move, TranslateTransform.YProperty, 0, 380, PageEase, 0, 14);
     }
 
-    public void GoHome()
-    {
-        if (_current < 0) return;
-        _current = -1;
-        BuildHome(); // refresh the widget
-        BuildCaptions();
-        _home.Visibility = Visibility.Visible;
-        if (!Ui.AnimationsEnabled)
-        {
-            _app.Visibility = Visibility.Collapsed;
-            _homeScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            _homeScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            _homeScale.ScaleX = _homeScale.ScaleY = 1;
-            return;
-        }
-        var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
-        _app.RenderTransformOrigin = _openFrom;
-        Cache(_app, true); Cache(_home, true);
-        Ui.Animate(_homeScale, ScaleTransform.ScaleYProperty, 1, 420, ease, 0, 1.06, () => Cache(_home, false));
-        Ui.Animate(_appScale, ScaleTransform.ScaleXProperty, 0.12, 380, ease);
-        Ui.Animate(_appScale, ScaleTransform.ScaleYProperty, 0.12, 380, ease);
-        Ui.Animate(_app, OpacityProperty, 0, 260, Ui.Out, 80, null, () =>
-        {
-            Cache(_app, false);
-            if (_current < 0) _app.Visibility = Visibility.Collapsed;
-        });
-        Ui.Animate(_homeScale, ScaleTransform.ScaleXProperty, 1, 420, ease, 0, 1.06);
-    }
+    /// <summary>Back to the first page.</summary>
+    public void GoHome() => Navigate(0);
 
     // ======================================================================
     // Island notification (top, like the Dynamic Island)

@@ -140,12 +140,11 @@ public partial class App : Application
             if (_window == null || _pendingUpdate != null) return; // the update offer comes first
             _settings.ShellOffered = true;
             _settings.Save();
-            _window.Confirm("Essayer le bureau PurpleOS ?",
-                "Un Dock en verre dont les icônes grandissent sous la souris, et une barre de menus avec un Centre de contrôle. La barre des tâches Windows revient dès que vous le désactivez (rubrique Bureau).",
+            _window.Confirm("Essayer le Dock PurpleOS ?",
+                "Il remplace la barre des tâches : un Dock en verre dont les icônes grandissent sous la souris. La barre des tâches Windows revient dès que vous le désactivez (rubrique Dock).",
                 "Activer", () =>
                 {
                     _settings.DockEnabled = true;
-                    _settings.MenuBarEnabled = true;
                     _settings.Save();
                     Shell.Apply();
                 });
